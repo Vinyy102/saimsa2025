@@ -1,0 +1,1186 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <style>
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        @keyframes rotate {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes champGlow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(241, 196, 15, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(241, 196, 15, 0.8), 0 0 60px rgba(241, 196, 15, 0.6);
+            }
+        }
+
+        @keyframes confetti {
+            0% {
+                transform: translateY(-100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes fireworks {
+            0% {
+                transform: scale(0) rotate(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.5) rotate(180deg);
+                opacity: 0.8;
+            }
+            100% {
+                transform: scale(3) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes winner-celebration {
+            0% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.2) rotate(-5deg); }
+            50% { transform: scale(1.3) rotate(5deg); }
+            75% { transform: scale(1.2) rotate(-3deg); }
+            100% { transform: scale(1.1) rotate(0deg); }
+        }
+
+        @keyframes scoreReveal {
+            0% {
+                transform: scale(0) rotate(-180deg);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.3) rotate(-90deg);
+                opacity: 0.7;
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        @keyframes rainbow {
+            0%, 100% { transform: translateX(-100%); }
+            50% { transform: translateX(100%); }
+        }
+
+        @keyframes sparkle {
+            0% {
+                transform: scale(0) rotate(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1) rotate(180deg);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(0) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .bracket-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            animation: fadeInUp 1s ease-out;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .confetti-piece {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            z-index: 1000;
+            pointer-events: none;
+            animation: confetti 3s linear infinite;
+        }
+
+        .confetti-piece:nth-child(odd) {
+            background: #ff6b6b;
+            border-radius: 50%;
+        }
+
+        .confetti-piece:nth-child(even) {
+            background: #4ecdc4;
+            clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
+        }
+
+        .bracket-header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: slideInLeft 1s ease-out 0.2s both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bracket-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: rotate(45deg);
+            animation: shimmer 3s infinite;
+        }
+
+        .power-of-2-badge {
+            font-size: 1.2rem;
+            padding: 0.7rem 2rem;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 8px 20px rgba(245, 87, 108, 0.4);
+            animation: pulse 2s infinite;
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+
+        .power-of-2-badge:hover {
+            animation: bounce 0.6s ease-in-out;
+        }
+
+        .bracket-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 30px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: fadeInUp 0.8s ease-out var(--animation-delay, 0.4s) both;
+        }
+
+        .bracket-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .bracket-card-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            font-weight: 700;
+            font-size: 1.3rem;
+            position: relative;
+        }
+
+        .bracket-card-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            animation: rainbow 3s ease-in-out infinite;
+        }
+
+        .bracket-card-body {
+            padding: 25px;
+        }
+
+        .team-card {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: slideInLeft 0.6s ease-out var(--team-delay, 0.6s) both;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .team-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .team-card:hover {
+            background: linear-gradient(135deg, #e9ecef, #dee2e6);
+            transform: translateX(10px) scale(1.03);
+            border-left-color: #ff6b6b;
+        }
+
+        .team-card:hover::before {
+            left: 100%;
+        }
+
+        .team-seed {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-right: 20px;
+            flex-shrink: 0;
+            animation: rotate 2s ease-in-out infinite;
+            transition: all 0.3s ease;
+        }
+
+        .team-card:hover .team-seed {
+            animation: bounce 0.6s ease-in-out;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+        }
+
+        .team-info {
+            flex-grow: 1;
+        }
+
+        .team-name {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .team-stats {
+            font-size: 0.9rem;
+            color: #6c757d;
+            transition: color 0.3s ease;
+        }
+
+        .team-card:hover .team-stats {
+            color: #495057;
+        }
+
+        .team-source {
+            margin-left: 15px;
+        }
+
+        .bracket-visualization {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            animation: fadeInUp 1s ease-out 0.8s both;
+            position: relative;
+        }
+
+        .bracket-title {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+            font-weight: 800;
+            font-size: 2rem; /* Reduced from 2.5rem */
+            position: relative;
+            padding-bottom: 15px;
+            animation: slideInLeft 1s ease-out 1s both;
+        }
+
+        .bracket-title:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 6px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 3px;
+            animation: pulse 2s infinite;
+        }
+
+        .bracket {
+            display: flex;
+            justify-content: center;
+            overflow-x: auto;
+            padding: 20px 0; /* Reduced from 30px */
+            gap: 20px; /* Reduced from 30px */
+        }
+
+        .round {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            min-width: 200px; /* Reduced from 250px */
+            animation: slideInRight 0.8s ease-out var(--round-delay, 1.2s) both;
+        }
+
+        .round-title {
+            text-align: center;
+            font-weight: 800;
+            color: #2c3e50;
+            margin-bottom: 15px; /* Reduced from 25px */
+            padding: 10px; /* Reduced from 12px */
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            font-size: 1rem; /* Reduced from 1.1rem */
+            border: 2px solid transparent;
+            background-clip: padding-box;
+            transition: all 0.3s ease;
+        }
+
+        .round-title:hover {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        .match {
+            background: linear-gradient(135deg, #f8f9fa, #ffffff);
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            margin: 15px 0; /* Reduced from 20px */
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: fadeInUp 0.6s ease-out var(--match-delay, 1.4s) both;
+            border: 2px solid transparent;
+            padding: 10px; /* Reduced padding */
+        }
+
+        .match:hover {
+            transform: scale(1.03); /* Reduced from 1.05 */
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            border-color: #667eea;
+        }
+
+        .match.completed {
+            border: 3px solid #28a745;
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            animation: winner-celebration 1s ease-in-out, champGlow 2s infinite alternate;
+        }
+
+        .team-slot {
+            padding: 10px 15px; /* Reduced from 15px 20px */
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #e9ecef;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .team-slot:last-child {
+            border-bottom: none;
+        }
+
+        .team-slot:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: translateX(3px); /* Reduced from 5px */
+        }
+
+        .team-slot.winner {
+            background: linear-gradient(135deg, #d4edda, #c3e6cb);
+            color: #155724;
+            font-weight: 700;
+            animation: winner-celebration 2s ease-in-out infinite;
+            position: relative;
+        }
+
+        .team-slot.winner::before {
+            content: '🏆';
+            position: absolute;
+            right: 5px; /* Reduced from 10px */
+            font-size: 1.2rem; /* Reduced from 1.5rem */
+            animation: bounce 1s ease-in-out infinite;
+        }
+
+        .team-slot .seed {
+            width: 25px; /* Reduced from 30px */
+            height: 25px; /* Reduced from 30px */
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6c757d, #495057);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem; /* Reduced from 0.9rem */
+            font-weight: bold;
+            margin-right: 10px; /* Reduced from 15px */
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+        }
+
+        .team-slot.winner .seed {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            animation: pulse 1s infinite;
+        }
+
+        .team-slot .name {
+            flex-grow: 1;
+            font-size: 0.9rem; /* Reduced from 1rem */
+            font-weight: 600;
+        }
+
+        .score {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 0.3rem 0.6rem; /* Reduced from 0.4rem 0.8rem */
+            border-radius: 8px;
+            font-weight: bold;
+            margin-left: 8px; /* Reduced from 10px */
+            animation: scoreReveal 0.8s ease-out;
+            box-shadow: 0 3px 10px rgba(40, 167, 69, 0.3);
+            font-size: 0.9rem; /* Reduced font size */
+        }
+
+        .champion-display {
+            text-align: center;
+            padding: 1.5rem; /* Reduced from 2rem */
+            background: linear-gradient(135deg, #f1c40f, #f39c12);
+            border-radius: 20px;
+            animation: champGlow 2s infinite alternate;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .champion-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(transparent, rgba(255,255,255,0.3), transparent);
+            animation: rotate 4s linear infinite;
+        }
+
+        .champion-display .trophy-icon {
+            font-size: 3rem; /* Reduced from 4rem */
+            animation: bounce 2s ease-in-out infinite;
+            text-shadow: 0 0 20px rgba(255,215,0,0.8);
+        }
+
+        .champion-name {
+            font-weight: 900;
+            font-size: 1.5rem; /* Reduced from 1.8rem */
+            margin: 1rem 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .runner-up {
+            font-size: 0.9rem; /* Reduced from 1rem */
+            color: #8b4513;
+            font-weight: 600;
+            animation: fadeInUp 1s ease-out 0.5s both;
+        }
+
+        .champion-placeholder {
+            text-align: center;
+            padding: 1.5rem; /* Reduced from 2rem */
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 20px;
+            border: 3px dashed #ddd;
+            animation: pulse 2s infinite;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px; /* Reduced from 20px */
+            margin-top: 30px; /* Reduced from 40px */
+            flex-wrap: wrap;
+            animation: fadeInUp 1s ease-out 1.6s both;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 25px; /* Reduced from 15px 30px */
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 1rem; /* Reduced from 1.1rem */
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-gradient::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-3px); /* Reduced from -5px */
+            box-shadow: 0 15px 30px rgba(102, 126, 234, 0.4);
+            color: white;
+        }
+
+        .btn-gradient:hover::before {
+            left: 100%;
+        }
+
+        .btn-outline-gradient {
+            background: transparent;
+            color: #667eea;
+            border: 3px solid #667eea;
+            padding: 10px 20px; /* Reduced from 12px 25px */
+            border-radius: 50px;
+            font-weight: 700;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+            font-size: 1rem; /* Added font size */
+        }
+
+        .btn-outline-gradient::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            z-index: -1;
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+
+        .btn-outline-gradient:hover {
+            color: white;
+            text-decoration: none;
+            transform: translateY(-2px); /* Reduced from -3px */
+        }
+
+        .btn-outline-gradient:hover::before {
+            transform: scaleX(1);
+        }
+
+        .completed-matches-summary {
+            background: linear-gradient(135deg, #e8f5e8, #f0f8f0);
+            border-radius: 15px;
+            padding: 0;
+            animation: fadeInUp 0.8s ease-out 1s both;
+            border: 2px solid #28a745;
+        }
+
+        .completed-matches-summary .alert {
+            margin: 0;
+            border: none;
+            background: transparent;
+            border-radius: 15px;
+        }
+
+        .match-actions {
+            display: flex;
+            gap: 0.4rem; /* Reduced from 0.5rem */
+            justify-content: center;
+            margin-top: 8px; /* Reduced from 10px */
+            padding: 8px; /* Reduced from 10px */
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+        }
+
+        .match-actions .btn {
+            padding: 0.3rem 0.6rem; /* Reduced from 0.4rem 0.8rem */
+            font-size: 0.7rem; /* Reduced from 0.8rem */
+            border-radius: 20px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .match-actions input {
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+            padding: 0.2rem; /* Reduced from 0.3rem */
+            text-align: center;
+            transition: border-color 0.3s ease;
+            width: 50px; /* Reduced from 60px */
+            font-size: 0.8rem; /* Added font size */
+        }
+
+        .match-actions input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .third-place-section {
+            animation: fadeInUp 1s ease-out 1.8s both;
+            padding: 15px; /* Reduced from 20px */
+            background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+            border-radius: 15px;
+            margin-top: 20px; /* Reduced from 30px */
+        }
+
+        .third-place-section h4 {
+            color: #856404;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 15px; /* Reduced from 20px */
+            font-size: 1.2rem; /* Added font size */
+        }
+
+        .text-bronze {
+            color: #cd7f32 !important;
+        }
+
+        .tournament-actions {
+            text-align: center;
+        }
+
+        .navigation-buttons {
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+        /* Fireworks for tournament completion */
+        .fireworks {
+            position: absolute;
+            width: 15px; /* Reduced from 20px */
+            height: 15px; /* Reduced from 20px */
+            border-radius: 50%;
+            animation: fireworks 2s ease-out infinite;
+            z-index: 1000;
+        }
+
+        .fireworks:nth-child(1) { background: #ff6b6b; top: 20%; left: 10%; animation-delay: 0s; }
+        .fireworks:nth-child(2) { background: #4ecdc4; top: 30%; left: 80%; animation-delay: 0.5s; }
+        .fireworks:nth-child(3) { background: #45b7d1; top: 60%; left: 20%; animation-delay: 1s; }
+        .fireworks:nth-child(4) { background: #96ceb4; top: 70%; left: 70%; animation-delay: 1.5s; }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .bracket {
+                flex-direction: column;
+                align-items: center;
+                gap: 15px; /* Reduced from 20px */
+            }
+            
+            .round {
+                width: 100%;
+                max-width: 300px; /* Reduced from 350px */
+                margin: 8px 0; /* Reduced from 10px */
+            }
+            
+            .team-card {
+                flex-direction: column;
+                text-align: center;
+                padding: 15px; /* Reduced from 20px */
+            }
+            
+            .team-seed {
+                margin-right: 0;
+                margin-bottom: 12px; /* Reduced from 15px */
+            }
+            
+            .team-source {
+                margin-left: 0;
+                margin-top: 8px; /* Reduced from 10px */
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .bracket-title {
+                font-size: 1.5rem; /* Reduced from 2rem */
+            }
+        }
+
+        /* Add staggered animations */
+        .team-card:nth-child(1) { --team-delay: 0.6s; }
+        .team-card:nth-child(2) { --team-delay: 0.8s; }
+        .team-card:nth-child(3) { --team-delay: 1.0s; }
+        .team-card:nth-child(4) { --team-delay: 1.2s; }
+        .team-card:nth-child(5) { --team-delay: 1.4s; }
+        .team-card:nth-child(6) { --team-delay: 1.6s; }
+
+        .round:nth-child(1) { --round-delay: 1.2s; }
+        .round:nth-child(2) { --round-delay: 1.4s; }
+        .round:nth-child(3) { --round-delay: 1.6s; }
+        .round:nth-child(4) { --round-delay: 1.8s; }
+
+        .match:nth-child(1) { --match-delay: 1.4s; }
+        .match:nth-child(2) { --match-delay: 1.6s; }
+        .match:nth-child(3) { --match-delay: 1.8s; }
+        .match:nth-child(4) { --match-delay: 2.0s; }
+    </style>
+
+    <div class="bracket-container">
+        <!-- Confetti for celebration -->
+        {% if progress and progress.tournament_complete %}
+        <div class="confetti-piece" style="left: 10%; animation-delay: 0s;"></div>
+        <div class="confetti-piece" style="left: 20%; animation-delay: 0.2s;"></div>
+        <div class="confetti-piece" style="left: 30%; animation-delay: 0.4s;"></div>
+        <div class="confetti-piece" style="left: 40%; animation-delay: 0.6s;"></div>
+        <div class="confetti-piece" style="left: 50%; animation-delay: 0.8s;"></div>
+        <div class="confetti-piece" style="left: 60%; animation-delay: 1s;"></div>
+        <div class="confetti-piece" style="left: 70%; animation-delay: 1.2s;"></div>
+        <div class="confetti-piece" style="left: 80%; animation-delay: 1.4s;"></div>
+        <div class="confetti-piece" style="left: 90%; animation-delay: 1.6s;"></div>
+        
+        <!-- Fireworks -->
+        <div class="fireworks"></div>
+        <div class="fireworks"></div>
+        <div class="fireworks"></div>
+        <div class="fireworks"></div>
+        {% endif %}
+
+        <div class="container">
+            <!-- Header -->
+            <div class="bracket-header text-center">
+                <h1><i class="fas fa-trophy me-2"></i>Knockout Stage</h1>
+                <p class="lead">Live Tournament Bracket</p> <!-- Removed "Power of 2 Achieved" -->
+                {% if remaining_teams_after_play_in and remaining_teams_after_play_in.total_remaining %}
+                <div class="d-flex justify-content-center align-items-center mt-3">
+                    <span class="power-of-2-badge">
+                        <i class="fas fa-brackets-curly me-2"></i>{{ remaining_teams_after_play_in.total_remaining }} Teams
+                    </span>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Bracket Visualization with Live Matches -->
+            <div class="bracket-visualization">
+                <h2 class="bracket-title">Knockout Stage</h2> <!-- Changed from "Live Tournament Bracket" -->
+                
+                <!-- Completed Matches Summary -->
+                {% if matches %}
+                {% set completed_matches = matches|selectattr('status', 'equalto', 'completed')|list %}
+                {% if completed_matches %}
+                <div class="completed-matches-summary mb-4">
+                    <div class="alert alert-info">
+                        <h5><i class="fas fa-check-circle me-2"></i>Completed Matches Summary</h5>
+                        <div class="row">
+                            {% for match in completed_matches %}
+                            {% if not match.is_third_place %}
+                            <div class="col-md-6 mb-2">
+                                <strong>Round {{ match.round_number }}:</strong> 
+                                {% if match.home_team and match.away_team %}
+                                    {{ match.home_team.name }} <span class="badge bg-primary">{{ match.home_score }}</span> - 
+                                    <span class="badge bg-primary">{{ match.away_score }}</span> {{ match.away_team.name }}
+                                    {% if match.home_score > match.away_score %}
+                                        <i class="fas fa-trophy text-warning ms-2" title="{{ match.home_team.name }} wins"></i>
+                                    {% else %}
+                                        <i class="fas fa-trophy text-warning ms-2" title="{{ match.away_team.name }} wins"></i>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                            
+                            <!-- Third Place Match -->
+                            {% for match in completed_matches %}
+                            {% if match.is_third_place %}
+                            <div class="col-md-6 mb-2">
+                                <strong>Third Place:</strong> 
+                                {% if match.home_team and match.away_team %}
+                                    {{ match.home_team.name }} <span class="badge bg-warning">{{ match.home_score }}</span> - 
+                                    <span class="badge bg-warning">{{ match.away_score }}</span> {{ match.away_team.name }}
+                                    {% if match.home_score > match.away_score %}
+                                        <i class="fas fa-medal text-bronze ms-2" title="{{ match.home_team.name }} - 3rd Place"></i>
+                                    {% else %}
+                                        <i class="fas fa-medal text-bronze ms-2" title="{{ match.away_team.name }} - 3rd Place"></i>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% endif %}
+                
+                {% if matches %}
+                <div class="bracket">
+                    {% for round_number, round_matches in rounds.items()|sort %}
+                    <div class="round round-{{ round_number }}">
+                        <div class="round-title">
+                            {% set num_teams = round_matches|length * 2 %}
+                            {% if round_number == progress.final_round %}Final
+                            {% elif num_teams == 4 %}Semi-Finals
+                            {% elif num_teams == 8 %}Quarter-Finals
+                            {% elif num_teams == 16 %}Round of 16
+                            {% else %}Round of {{ num_teams }}{% endif %}
+                        </div>
+                        
+                        {% for match in round_matches %}
+                        {% if not match.is_third_place %}
+                        <div class="match {% if match.status == 'completed' %}completed{% endif %}">
+                            <div class="team-slot {% if match.status == 'completed' and match.home_score > match.away_score %}winner{% endif %}">
+                                <div class="seed">{{ loop.index0 * 2 + 1 }}</div>
+                                <div class="name">
+                                    {% if match.home_team %}
+                                        {{ match.home_team.name }}
+                                    {% else %}
+                                        TBD
+                                    {% endif %}
+                                </div>
+                                {% if match.status == 'completed' and match.home_score is not none and match.away_score is not none %}
+                                <div class="score">{{ match.home_score }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="team-slot {% if match.status == 'completed' and match.away_score > match.home_score %}winner{% endif %}">
+                                {% if match.away_team %}
+                                <div class="seed">{{ loop.index0 * 2 + 2 }}</div>
+                                <div class="name">{{ match.away_team.name }}</div>
+                                {% if match.status == 'completed' and match.home_score is not none and match.away_score is not none %}
+                                <div class="score">{{ match.away_score }}</div>
+                                {% endif %}
+                                {% else %}
+                                <div class="name">TBD</div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Match Actions -->
+                            {% if current_user.is_authenticated and match.status != 'completed' and match.home_team and match.away_team and not (progress and progress.tournament_complete) %}
+                            <div class="match-actions mt-2">
+                                <form method="POST" action="{{ url_for('main.update_match_score', match_id=match.id) }}" style="display: inline; margin-right: 5px;">
+                                    <input type="number" name="home_score" placeholder="Home" min="0" max="150" style="width: 60px; margin-right: 5px;" required>
+                                    <input type="number" name="away_score" placeholder="Away" min="0" max="150" style="width: 60px; margin-right: 8px;" required>
+                                    <button type="submit" class="btn btn-sm btn-primary">Update Score</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('main.simulate_match_route', match_id=match.id) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">Simulate</button>
+                                </form>
+                            </div>
+                            {% endif %}
+
+                        </div>
+                        {% if loop.index0 < round_matches|length - 1 %}
+                        <div style="height: 20px;"></div> <!-- Reduced from 25px -->
+                        {% endif %}
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                    
+                    <!-- Final Results -->
+                    <div class="round final-results">
+                        <div class="round-title">Champion</div>
+                        {% if champion and champion.champion %}
+                        <div class="champion-display">
+                            <div class="trophy-icon" style="font-size: 3rem;">🏆</div>
+                            <div class="champion-name">{{ champion.champion.name }}</div>
+                            {% if champion.runner_up %}
+                            <div class="runner-up">Runner-up: {{ champion.runner_up.name }}</div>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="champion-placeholder">
+                            <div class="trophy-icon" style="font-size: 3rem;">🏆</div>
+                            <div class="placeholder-text">Tournament in Progress</div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Third Place Match -->
+                {% for round_number, round_matches in rounds.items() %}
+                    {% for match in round_matches %}
+                        {% if match.is_third_place %}
+                        <div class="third-place-section mt-4">
+                            <h4>🥉 Third Place Match</h4>
+                            <div class="match {% if match.status == 'completed' %}completed{% endif %}">
+                                <div class="team-slot {% if match.status == 'completed' and match.home_score > match.away_score %}winner{% endif %}">
+                                    {% if match.home_team %}
+                                    <div class="name">{{ match.home_team.name }}</div>
+                                    {% if match.status == 'completed' %}
+                                    <div class="score">{{ match.home_score }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="name">Semi-Final Loser 1</div>
+                                    {% endif %}
+                                </div>
+                                <div class="team-slot {% if match.status == 'completed' and match.away_score > match.home_score %}winner{% endif %}">
+                                    {% if match.away_team %}
+                                    <div class="name">{{ match.away_team.name }}</div>
+                                    {% if match.status == 'completed' %}
+                                    <div class="score">{{ match.away_score }}</div>
+                                    {% endif %}
+                                    {% else %}
+                                    <div class="name">Semi-Final Loser 2</div>
+                                    {% endif %}
+                                </div>
+                                
+                                {% if current_user.is_authenticated and match.status != 'completed' and match.home_team and match.away_team %}
+                                <div class="match-actions mt-2">
+                                    <form method="POST" action="{{ url_for('main.update_match_score', match_id=match.id) }}" style="display: inline; margin-right: 5px;">
+                                        <input type="number" name="home_score" placeholder="Home" min="0" max="150" style="width: 60px; margin-right: 5px;" required>
+                                        <input type="number" name="away_score" placeholder="Away" min="0" max="150" style="width: 60px; margin-right: 8px;" required>
+                                        <button type="submit" class="btn btn-sm btn-primary">Update Score</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('main.simulate_match_route', match_id=match.id) }}" style="display: inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Simulate</button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+                
+                {% else %}
+                <div class="alert alert-warning">
+                    <h5><i class="fas fa-exclamation-triangle"></i> No Main Bracket Matches Found</h5>
+                    <p>The main bracket has not been generated yet. Please generate it first.</p>
+                    <a href="{{ url_for('main.knockout_bracket') }}" class="btn btn-primary">
+                        <i class="fas fa-arrow-left"></i> Back to Generate Bracket
+                    </a>
+                </div>
+                {% endif %}
+
+                <!-- Action Buttons -->
+                <div class="action-buttons">
+                    <!-- Tournament Progress Actions -->
+                    {% if progress and not progress.tournament_complete %}
+                    <div class="tournament-actions mb-3">
+                        {% if progress.can_advance %}
+                        <form method="POST" action="{{ url_for('main.advance_main_bracket_winners') }}" style="display: inline;">
+                            <input type="hidden" name="tournament_id" value="{{ tournament_id }}">
+                            <button type="submit" class="btn btn-gradient btn-lg">
+                                <i class="fas fa-forward me-2"></i>Advance Winners
+                            </button>
+                        </form>
+                        {% endif %}
+                        
+                        {% if progress.completed_matches < progress.total_matches %}
+                        <form method="POST" action="{{ url_for('main.simulate_all_main_bracket', tournament_id=tournament_id) }}" style="display: inline;">
+                            <button type="submit" class="btn btn-gradient btn-lg ml-2" 
+                                    onclick="return confirm('This will simulate all remaining matches. Continue?')">
+                                <i class="fas fa-fast-forward me-2"></i>Simulate All Remaining
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Tournament Complete Message -->
+                    {% if progress and progress.tournament_complete %}
+                    <div class="alert alert-success mb-3" style="background: linear-gradient(135deg, #d4edda, #c3e6cb); border: 3px solid #28a745; animation: champGlow 2s infinite alternate;">
+                        <h5><i class="fas fa-trophy"></i> 🎉 Tournament Complete! 🎉</h5>
+                        <p class="mb-0">
+                            {% if champion and champion.champion %}
+                                🏆 Champion: <strong style="color: #f1c40f; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);">{{ champion.champion.name }}</strong><br>
+                                🥈 Runner-up: <strong style="color: #95a5a6;">{{ champion.runner_up.name if champion.runner_up else 'TBD' }}</strong>
+                                {% if champion.third_place %}<br>🥉 Third Place: <strong style="color: #cd7f32;">{{ champion.third_place.name }}</strong>{% endif %}
+                            {% else %}
+                                All matches completed!
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Navigation -->
+                    <div class="navigation-buttons">
+                        <a href="{{ url_for('main.knockout_bracket', tournament_id=tournament_id) }}" class="btn btn-outline-gradient">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Play-in Bracket
+                        </a>
+                        <a href="{{ url_for('main.matches') }}" class="btn btn-outline-gradient ml-2">
+                            <i class="fas fa-list me-2"></i>All Matches
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add some JavaScript for enhanced animations -->
+    <script>
+        // Add dynamic winner celebration effects
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add sparkle effects to winners
+            const winners = document.querySelectorAll('.team-slot.winner');
+            winners.forEach(winner => {
+                winner.addEventListener('mouseenter', function() {
+                    createSparkles(this);
+                });
+            });
+            
+            function createSparkles(element) {
+                for (let i = 0; i < 5; i++) {
+                    const sparkle = document.createElement('div');
+                    sparkle.style.cssText = `
+                        position: absolute;
+                        width: 6px;
+                        height: 6px;
+                        background: gold;
+                        border-radius: 50%;
+                        pointer-events: none;
+                        z-index: 1000;
+                        animation: sparkle 1s ease-out forwards;
+                    `;
+                    
+                    const rect = element.getBoundingClientRect();
+                    sparkle.style.left = (rect.left + Math.random() * rect.width) + 'px';
+                    sparkle.style.top = (rect.top + Math.random() * rect.height) + 'px';
+                    
+                    document.body.appendChild(sparkle);
+                    
+                    setTimeout(() => sparkle.remove(), 1000);
+                }
+            }
+            
+            // Enhanced button hover effects
+            const buttons = document.querySelectorAll('.btn-gradient, .btn-outline-gradient');
+            buttons.forEach(button => {
+                button.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-3px) scale(1.03)'; // Reduced values
+                });
+                
+                button.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0) scale(1)';
+                });
+            });
+            
+            // Add celebration sound effect trigger (optional)
+            const championDisplay = document.querySelector('.champion-display');
+            if (championDisplay) {
+                championDisplay.addEventListener('click', function() {
+                    // You can add sound effect here if needed
+                    this.style.animation = 'winner-celebration 1s ease-in-out, champGlow 2s infinite alternate';
+                });
+            }
+            
+            // Animate match cards on scroll
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px' // Reduced from -100px
+            };
+            
+            const observer = new IntersectionObserver(function(entries) {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.animation = 'fadeInUp 0.6s ease-out forwards';
+                    }
+                });
+            }, observerOptions);
+            
+            // Observe all match elements
+            document.querySelectorAll('.match').forEach(match => {
+                observer.observe(match);
+            });
+            
+            // Auto-scroll to champion when tournament is complete
+            const champion = document.querySelector('.champion-display');
+            if (champion) {
+                setTimeout(() => {
+                    champion.scrollIntoView({ 
+                        behavior: 'smooth', 
+                        block: 'center' 
+                    });
+                }, 1500); // Reduced from 2000
+            }
+            
+            // Add pulse effect to scores when they appear
+            const scores = document.querySelectorAll('.score');
+            scores.forEach((score, index) => {
+                setTimeout(() => {
+                    score.style.animation = 'scoreReveal 0.8s ease-out, pulse 2s infinite 1s';
+                }, index * 150); // Reduced from 200
+            });
+            
+            // Enhanced team card hover effects
+            const teamCards = document.querySelectorAll('.team-card');
+            teamCards.forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    const seed = this.querySelector('.team-seed');
+                    if (seed) {
+                        seed.style.animation = 'bounce 0.6s ease-in-out';
+                    }
+                });
+                
+                card.addEventListener('mouseleave', function() {
+                    const seed = this.querySelector('.team-seed');
+                    if (seed) {
+                        seed.style.animation = 'rotate 2s ease-in-out infinite';
+                    }
+                });
+            });
+        });
+    </script>
+
+{% endblock %}

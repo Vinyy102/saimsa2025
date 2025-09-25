@@ -1,0 +1,414 @@
+<!-- templates/tournament_management.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="tournaments-container">
+    <div class="header-section">
+        <h2>Tournament Management</h2>
+        <p class="subtitle">Manage and control tournament data and settings</p>
+    </div>
+
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Warning:</strong> These actions are destructive and cannot be undone.
+    </div>
+
+    <div class="management-options">
+        <div class="management-card">
+            <div class="management-card-header bg-success">
+                <h4 class="mb-0">Export Tournament Data</h4>
+            </div>
+            <div class="management-card-content">
+                <div class="management-option">
+                    <h5>Download All Tournament Data</h5>
+                    <p>Export all matches, fixtures, results, and knockout bracket as a JSON file for backup or analysis.</p>
+                    {% if tournaments and tournaments|length > 0 %}
+                        <a href="{{ url_for('main.download_tournament_data', tournament_id=tournaments[0].id) }}" class="btn btn-success">
+                            ⬇️ Download Tournament Data (PDF)
+                        </a>
+                    {% else %}
+                        <button class="btn btn-success" disabled>No tournaments available</button>
+                    {% endif %}
+                </div>
+                
+                <hr>
+                
+                <div class="management-option">
+                    <h5>Download All Matches</h5>
+                    <p>Export all matches in PDF format, sorted from most recent to least recent.</p>
+                    <a href="{{ url_for('main.download_all_matches') }}" class="btn btn-info">
+                        ⬇️ Download All Matches (PDF)
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="management-card">
+            <div class="management-card-header bg-danger">
+                <h4 class="mb-0">Danger Zone</h4>
+            </div>
+            <div class="management-card-content">
+                <div class="management-option">
+                    <h5>Clear Completed Matches</h5>
+                    <p>Remove all played matches but keep scheduled fixtures intact.</p>
+                    <form method="POST" action="{{ url_for('main.clear_completed_fixtures_route') }}" 
+                          onsubmit="return confirm('Clear only completed matches? Scheduled matches will be preserved.');">
+                        <button type="submit" class="btn btn-warning">
+                            🧹 Clear Completed Matches
+                        </button>
+                    </form>
+                </div>
+                
+                <hr>
+                
+                <div class="management-option">
+                    <h5>Clear All Fixtures</h5>
+                    <p>Remove ALL matches (both played and scheduled). This will completely empty the tournament.</p>
+                    <form method="POST" action="{{ url_for('main.clear_all_fixtures_route') }}" 
+                          onsubmit="return confirm('WARNING: This will delete ALL matches. This cannot be undone!');">
+                        <button type="submit" class="btn btn-danger">
+                            ⚠️ Clear ALL Fixtures
+                        </button>
+                    </form>
+                </div>
+                
+                <hr>
+                
+                <div class="management-option">
+                    <h5>Complete Tournament Reset</h5>
+                    <p>Full reset of the tournament. Use this when you want to start completely fresh.</p>
+                    <form method="POST" action="{{ url_for('main.reset_tournament') }}" 
+                          onsubmit="return confirm('COMPLETE RESET: This will delete everything. This cannot be undone!');">
+                        <button type="submit" class="btn btn-danger">
+                            🔄 Complete Reset
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="management-card">
+            <div class="management-card-header bg-info">
+                <h4 class="mb-0">Current Tournament Status</h4>
+            </div>
+            <div class="management-card-content">
+                <div class="tournament-stats">
+                    <p><strong>Total Matches:</strong> {{ stats.total_matches }}</p>
+                    <p><strong>Group Matches:</strong> {{ stats.group_matches }}</p>
+                    <p><strong>Knockout Matches:</strong> {{ stats.knockout_matches }}</p>
+                    <p><strong>Completed Matches:</strong> {{ stats.completed_matches }}</p>
+                    <p><strong>Scheduled Matches:</strong> {{ stats.scheduled_matches }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add section for individual tournament downloads -->
+    {% if tournaments_data %}
+    <div class="management-card" style="margin-top: 20px;">
+        <div class="management-card-header bg-primary">
+            <h4 class="mb-0">Individual Tournament Downloads</h4>
+        </div>
+        <div class="management-card-content">
+            <p>Download matches and results for specific tournaments:</p>
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Tournament Name</th>
+                            <th>Sport</th>
+                            <th>Status</th>
+                            <th>Teams</th>
+                            <th>Matches</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tournament_data in tournaments_data %}
+                        {% set tournament = tournament_data.tournament %}
+                        <tr>
+                            <td>{{ tournament.name }}</td>
+                            <td>{{ tournament.sport.name }}</td>
+                            <td>
+                                {% if tournament.is_finished %}
+                                    <span class="badge bg-success">Finished</span>
+                                {% elif tournament.is_deleted %}
+                                    <span class="badge bg-danger">Deleted</span>
+                                {% else %}
+                                    <span class="badge bg-primary">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ tournament_data.teams_count }}</td>
+                            <td>{{ tournament_data.matches_count }}</td>
+                            <td>
+                                <a href="{{ url_for('main.download_matches', tournament_id=tournament.id) }}" 
+                                   class="btn btn-sm btn-info" style="margin-right: 5px;">
+                                    📥 Download
+                                </a>
+                                <a href="{{ url_for('main.download_results', tournament_id=tournament.id) }}" 
+                                   class="btn btn-sm btn-success">
+                                    🏆 Results
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.tournaments-container {
+    padding: 12px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.header-section {
+    margin-bottom: 16px;
+}
+
+.header-section h2 {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+    color: #E0E0E0; /* Light Gray/Silver */
+}
+
+.subtitle {
+    font-size: 0.9rem;
+    color: #CCCCCC; /* Light Gray */
+    margin-bottom: 12px;
+}
+
+.management-options {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+.management-card {
+    background-color: #112375;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    border: 1px solid #3a3d4a;
+    transition: all 0.2s ease;
+}
+
+.management-card:hover {
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+}
+
+.management-card-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid #3a3d4a;
+    color: white;
+    border-radius: 6px 6px 0 0;
+}
+
+.management-card-header.bg-success {
+    background-color: #28a745;
+}
+
+.management-card-header.bg-danger {
+    background-color: #e74c3c;
+}
+
+.management-card-header.bg-info {
+    background-color: #17a2b8;
+}
+
+.management-card-header.bg-primary {
+    background-color: #4a90e2;
+}
+
+.management-card-content {
+    padding: 14px;
+}
+
+.management-option {
+    margin-bottom: 1.5rem;
+}
+
+.management-option:last-child {
+    margin-bottom: 0;
+}
+
+.management-option h5 {
+    color: #E0E0E0;
+    margin-bottom: 8px;
+}
+
+.management-option p {
+    color: #CCCCCC;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+}
+
+.tournament-stats p {
+    margin-bottom: 0.5rem;
+    padding: 0.5rem;
+    background-color: #2a2d3a;
+    border-radius: 4px;
+    color: #CCCCCC;
+}
+
+.alert {
+    padding: 12px;
+    border-radius: 6px;
+    margin-bottom: 16px;
+}
+
+.alert-warning {
+    background-color: #2a2d3a;
+    border: 1px solid #f39c12;
+    color: #f39c12;
+}
+
+.btn {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    border-radius: 4px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    border: none;
+    cursor: pointer;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-primary {
+    background-color: #4a90e2;
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #3a80d2;
+}
+
+.btn-success {
+    background-color: #28a745;
+    color: white;
+}
+
+.btn-success:hover {
+    background-color: #218838;
+}
+
+.btn-warning {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.btn-warning:hover {
+    background-color: #e0a800;
+}
+
+.btn-danger {
+    background-color: #e74c3c;
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #d63c2c;
+}
+
+.btn-info {
+    background-color: #17a2b8;
+    color: white;
+}
+
+.btn-info:hover {
+    background-color: #117a8b;
+}
+
+.btn-sm {
+    padding: 3px 8px;
+    font-size: 0.75rem;
+}
+
+.badge {
+    padding: 0.25em 0.4em;
+    font-size: 75%;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: baseline;
+    border-radius: 0.25rem;
+}
+
+.badge.bg-success {
+    background-color: #28a745 !important;
+}
+
+.badge.bg-danger {
+    background-color: #e74c3c !important;
+}
+
+.badge.bg-primary {
+    background-color: #4a90e2 !important;
+}
+
+.table {
+    width: 100%;
+    margin-bottom: 1rem;
+    color: #E0E0E0;
+}
+
+.table th {
+    border-top: 1px solid #3a3d4a;
+    border-bottom: 2px solid #3a3d4a;
+    padding: 0.75rem;
+    vertical-align: top;
+}
+
+.table td {
+    border-top: 1px solid #3a3d4a;
+    padding: 0.75rem;
+    vertical-align: top;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: #2a2d3a;
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+hr {
+    border-top: 1px solid #3a3d4a;
+    margin: 1rem 0;
+}
+
+@media (max-width: 768px) {
+    .management-options {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+    
+    .management-card-content {
+        padding: 12px;
+    }
+    
+    .header-section h2 {
+        font-size: 1.4rem;
+    }
+}
+
+@media (max-width: 576px) {
+    .tournaments-container {
+        padding: 10px;
+    }
+    
+    .management-options {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

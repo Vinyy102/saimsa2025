@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="venue-detail-container">
+    <div class="venue-header">
+        <h2>{{ venue.name }}</h2>
+        <p class="venue-location">{{ venue.location }}</p>
+        <p class="venue-capacity">Capacity: {{ venue.capacity or 'Not specified' }}</p>
+        {% if venue.is_active %}
+            <span class="badge badge-success">Active</span>
+        {% else %}
+            <span class="badge badge-secondary">Inactive</span>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h3>Venue Information</h3>
+        <div class="venue-info">
+            <p><strong>Street:</strong> {{ venue.street or 'Not specified' }}</p>
+            <p><strong>City:</strong> {{ venue.city or 'Not specified' }}</p>
+            <p><strong>State/Province:</strong> {{ venue.state or 'Not specified' }}</p>
+            <p><strong>Postal Code:</strong> {{ venue.postal_code or 'Not specified' }}</p>
+            <p><strong>Country:</strong> {{ venue.country or 'Not specified' }}</p>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>Sports</h3>
+        {% if venue.sports %}
+            <div class="sports-list">
+                {% for sport in venue.sports %}
+                <span class="badge badge-primary">{{ sport.name }}</span>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-data">
+                <p>No sports associated with this venue.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h3>Matches</h3>
+        {% if venue.matches %}
+            <div class="matches-list">
+                {% for match in venue.matches %}
+                <div class="match-item">
+                    <div class="match-date">
+                        {% if match.date %}
+                            {% if match.date is string %}
+                                {{ match.date }}
+                            {% else %}
+                                {{ match.date.strftime('%Y-%m-%d %H:%M') }}
+                            {% endif %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="match-teams">
+                        <span class="team">{{ match.home_team.name if match.home_team else 'TBD' }}</span>
+                        <span class="vs">vs</span>
+                        <span class="team">{{ match.away_team.name if match.away_team else 'TBD' }}</span>
+                    </div>
+                    <div class="match-tournament">{{ match.tournament.name if match.tournament else 'No tournament' }}</div>
+                    <div class="match-status {{ match.status }}">
+                        {% if match.status == 'completed' %}
+                            {{ match.home_score }} - {{ match.away_score }}
+                        {% else %}
+                            {{ match.status|title }}
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-data">
+                <p>No matches scheduled for this venue.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="actions">
+        <a href="{{ url_for('main.download_venue_matches', venue_id=venue.id) }}" class="btn btn-success">
+            <i class="fas fa-download"></i> Download Matches (PDF)
+        </a>
+        <a href="{{ url_for('main.edit_venue', venue_id=venue.id) }}" class="btn btn-primary">
+            <i class="fas fa-edit"></i> Edit Venue
+        </a>
+        <a href="{{ url_for('main.venues') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Venues
+        </a>
+    </div>
+</div>
+
+<style>
+    .venue-detail-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .venue-header {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+        text-align: center;
+        border: 1px solid #eaeaea;
+    }
+    
+    .venue-header h2 {
+        margin-top: 0;
+        color: #333;
+        font-size: 2.2rem;
+        margin-bottom: 10px;
+    }
+    
+    .venue-location, .venue-capacity {
+        color: #666;
+        font-size: 1.1rem;
+        margin-bottom: 5px;
+    }
+    
+    .section {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+        border: 1px solid #eaeaea;
+    }
+    
+    .section h3 {
+        color: #333;
+        margin-top: 0;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+        margin-bottom: 20px;
+    }
+    
+    .venue-info p {
+        margin: 10px 0;
+        font-size: 1rem;
+    }
+    
+    .sports-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .badge {
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    .badge-primary {
+        background-color: #007bff;
+        color: white;
+    }
+    
+    .badge-success {
+        background-color: #28a745;
+        color: white;
+    }
+    
+    .badge-secondary {
+        background-color: #6c757d;
+        color: white;
+    }
+    
+    .matches-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .match-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .match-date {
+        font-size: 0.9rem;
+        color: #666;
+        min-width: 120px;
+    }
+    
+    .match-teams {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+        justify-content: center;
+    }
+    
+    .team {
+        font-weight: 500;
+    }
+    
+    .vs {
+        color: #999;
+        font-size: 0.9rem;
+    }
+    
+    .match-tournament {
+        color: #007bff;
+        font-size: 0.9rem;
+        min-width: 150px;
+        text-align: center;
+    }
+    
+    .match-status {
+        min-width: 100px;
+        text-align: center;
+        font-weight: 500;
+    }
+    
+    .match-status.completed {
+        color: #28a745;
+    }
+    
+    .match-status.scheduled {
+        color: #ffc107;
+    }
+    
+    .actions {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 30px;
+    }
+    
+    .btn {
+        padding: 10px 20px;
+        border-radius: 5px;
+        text-decoration: none;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-success {
+        background-color: #28a745;
+        color: white;
+        border: 1px solid #28a745;
+    }
+    
+    .btn-primary {
+        background-color: #007bff;
+        color: white;
+        border: 1px solid #007bff;
+    }
+    
+    .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+        border: 1px solid #6c757d;
+    }
+    
+    .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+</style>
+{% endblock %}

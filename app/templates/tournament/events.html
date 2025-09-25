@@ -1,0 +1,568 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="tournaments-container">
+    <div class="header-section">
+        <h2>Events Management</h2>
+        <p class="subtitle">Create and manage events for all sports</p>
+    </div>
+
+    <!-- Remove tournament selection section -->
+    <!-- Add near the top of the events page -->
+    <div class="action-buttons">
+        <form method="POST" action="{{ url_for('main.clear_all_fixtures_route') }}" 
+              onsubmit="return confirm('Clear ALL event matches?');">
+            <button type="submit" class="btn btn-danger btn-sm">
+                🗑️ Clear All Event Matches
+            </button>
+        </form>
+    </div>
+
+    <!-- Existing Events Section - Show all events -->
+    {% if existing_tournaments %}
+    <div class="management-card">
+        <div class="management-card-header">
+            <h3 class="mb-0">Existing Events</h3>
+        </div>
+        <div class="management-card-content">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Event Name</th>
+                            <th>Sport</th>
+                            <th>Status</th>
+                            <th>Start Date</th>
+                            <th>Teams</th>
+                            <th>Matches</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tournament_data in existing_tournaments %}
+                        {% set tournament = tournament_data.tournament %}
+                        <tr>
+                            <td>{{ tournament.name }}</td>
+                            <td>{% if tournament.sport %}{{ tournament.sport.name }}{% else %}No Sport{% endif %}</td>
+                            <td>
+                                {% if tournament.is_finished %}
+                                    <span class="badge bg-success">Finished</span>
+                                {% elif tournament.is_deleted %}
+                                    <span class="badge bg-danger">Deleted</span>
+                                {% else %}
+                                    <span class="badge bg-primary">Active</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if tournament.start_date %}
+                                    {% if tournament.start_date is string %}
+                                        {{ tournament.start_date }}
+                                    {% else %}
+                                        {{ tournament.start_date.strftime('%Y-%m-%d') }}
+                                    {% endif %}
+                                {% else %}
+                                    Not set
+                                {% endif %}
+                            </td>
+                            <td>{{ tournament_data.teams_count }}</td>
+                            <td>{{ tournament_data.matches_count }}</td>
+                            <td>
+                                <a href="{{ url_for('main.download_matches', tournament_id=tournament.id) }}" 
+                                   class="btn btn-sm btn-info" style="margin-right: 5px;">
+                                    📥 Download
+                                </a>
+                                <a href="{{ url_for('main.download_results', tournament_id=tournament.id) }}" 
+                                   class="btn btn-sm btn-success">
+                                    🏆 Results
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted">
+                <strong>Note:</strong> Manage events for all sports from this page.
+            </p>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="tournament-options">
+        <div class="team-selection">
+            <h3>Select Teams</h3>
+            
+            <!-- Sport filter - Show all sports -->
+            <div class="mb-3">
+                <label for="sportFilter" class="form-label">Filter by Sport:</label>
+                <select id="sportFilter" class="form-select" onchange="filterTeamsBySport()">
+                    <option value="">All Sports</option>
+                    {% for sport in sports %}
+                    <option value="{{ sport.id }}">{{ sport.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <!-- Select All / Deselect All buttons -->
+            <div class="selection-controls">
+                <button type="button" onclick="selectAllTeams()" class="btn btn-outline-primary">
+                    Select All
+                </button>
+                <button type="button" onclick="deselectAllTeams()" class="btn btn-outline-secondary">
+                    Deselect All
+                </button>
+            </div>
+            
+            <form id="teamSelectionForm">
+                <div class="teams-list">
+                    {% for team in teams %}
+                    <div class="team-checkbox" data-sport="{{ team.sport.id }}">
+                        <input type="checkbox" name="team_ids" value="{{ team.id }}" id="team_{{ team.id }}" class="team-checkbox-input">
+                        <label for="team_{{ team.id }}">{{ team.name }} ({{ team.sport.name }})</label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </form>
+            <p id="selectedCount">Selected: 0 teams</p>
+        </div>
+
+        <!-- Add individual sport event generation -->
+        <div class="tournament-option">
+            <h3>Generate by Sport</h3>
+            <p>Create separate events for each sport with only teams from that sport.</p>
+            <form method="POST" action="{{ url_for('main.generate_tournaments_by_sport') }}" id="sportTournamentForm">
+                <div id="sportTournamentTeams" style="display: none;"></div>
+                <button type="button" onclick="prepareSportTournaments()" class="btn btn-success" id="generateSportTournamentsBtn" disabled>
+                    <i class="fas fa-trophy me-2"></i>Generate Sport Events
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.tournaments-container {
+    padding: 12px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.header-section {
+    margin-bottom: 16px;
+}
+
+.header-section h2 {
+    font-size: 1.6rem;
+    margin-bottom: 6px;
+    color: #E0E0E0; /* Light Gray/Silver */
+}
+
+.subtitle {
+    font-size: 0.9rem;
+    color: #CCCCCC; /* Light Gray */
+    margin-bottom: 12px;
+}
+
+.action-buttons {
+    margin-bottom: 1.5rem;
+}
+
+.management-card {
+    background-color: #112375;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    border: 1px solid #3a3d4a;
+    transition: all 0.2s ease;
+    margin-bottom: 1.5rem;
+}
+
+.management-card:hover {
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+    transform: translateY(-2px);
+}
+
+.management-card-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid #3a3d4a;
+    background-color: #3a3d4a;
+    color: #E0E0E0;
+    border-radius: 6px 6px 0 0;
+}
+
+.management-card-content {
+    padding: 14px;
+}
+
+.management-card-content p.text-muted {
+    color: #CCCCCC !important;
+    font-size: 0.85rem;
+}
+
+.tournament-options {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 12px;
+}
+
+.team-selection {
+    background-color: #112375;
+    padding: 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    border: 1px solid #adedce;
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.team-selection h3 {
+    color: #E0E0E0;
+    margin-bottom: 12px;
+}
+
+.selection-controls {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.selection-controls .btn {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    border-radius: 4px;
+}
+
+.btn-outline-primary {
+    background-color: transparent;
+    border: 1px solid #4a90e2;
+    color: #E0E0E0;
+}
+
+.btn-outline-primary:hover {
+    background-color: #4a90e2;
+    color: white;
+}
+
+.btn-outline-secondary {
+    background-color: transparent;
+    border: 1px solid #6c757d;
+    color: #E0E0E0;
+}
+
+.btn-outline-secondary:hover {
+    background-color: #6c757d;
+    color: white;
+}
+
+.teams-list {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.team-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+    color: #CCCCCC;
+}
+
+.team-checkbox:hover {
+    background-color: #2a2d3a;
+}
+
+.team-checkbox label {
+    color: #E0E0E0;
+    cursor: pointer;
+}
+
+.tournament-types {
+    display: grid;
+    gap: 12px;
+}
+
+.tournament-option {
+    background-color: #112375;
+    padding: 14px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    border: 1px solid #3a3d4a;
+    border-left: 4px solid #4a90e2;
+}
+
+.tournament-option h3 {
+    margin-top: 0;
+    color: #E0E0E0;
+}
+
+.tournament-option p {
+    color: #CCCCCC;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+}
+
+.tournament-features {
+    margin: 1rem 0;
+}
+
+.features-list {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0;
+}
+
+.features-list li {
+    padding: 0.25rem 0;
+    font-size: 0.9rem;
+    color: #CCCCCC;
+}
+
+.features-list li:before {
+    margin-right: 0.5rem;
+}
+
+.form-label {
+    color: #E0E0E0;
+    margin-bottom: 0.5rem;
+    display: block;
+}
+
+.form-control, .form-select {
+    background-color: #2a2d3a;
+    color: #E0E0E0;
+    border: 1px solid #3a3d4a;
+    border-radius: 4px;
+    padding: 0.375rem 0.75rem;
+    width: 100%;
+}
+
+.btn {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    border-radius: 4px;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    border: none;
+    cursor: pointer;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-primary {
+    background-color: #4a90e2;
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #3a80d2;
+}
+
+.btn-success {
+    background-color: #28a745;
+    color: white;
+}
+
+.btn-success:hover {
+    background-color: #218838;
+}
+
+.btn-danger {
+    background-color: #e74c3c;
+    color: white;
+}
+
+.btn-danger:hover {
+    background-color: #d63c2c;
+}
+
+.btn-danger.btn-sm {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+}
+
+.btn-sm {
+    padding: 3px 8px;
+    font-size: 0.75rem;
+}
+
+.badge {
+    padding: 0.25em 0.4em;
+    font-size: 75%;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: baseline;
+    border-radius: 0.25rem;
+}
+
+.badge.bg-success {
+    background-color: #28a745 !important;
+}
+
+.badge.bg-danger {
+    background-color: #e74c3c !important;
+}
+
+.badge.bg-primary {
+    background-color: #4a90e2 !important;
+}
+
+.table {
+    width: 100%;
+    margin-bottom: 1rem;
+    color: #E0E0E0;
+}
+
+.table th {
+    border-top: 1px solid #3a3d4a;
+    border-bottom: 2px solid #3a3d4a;
+    padding: 0.75rem;
+    vertical-align: top;
+}
+
+.table td {
+    border-top: 1px solid #3a3d4a;
+    padding: 0.75rem;
+    vertical-align: top;
+}
+
+.table-striped tbody tr:nth-of-type(odd) {
+    background-color: #2a2d3a;
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .tournament-options {
+        grid-template-columns: 1fr;
+    }
+    
+    .tournaments-container {
+        padding: 10px;
+    }
+    
+    .team-selection, .tournament-option {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 576px) {
+    .selection-controls {
+        flex-direction: column;
+    }
+    
+    .selection-controls .btn {
+        width: 100%;
+    }
+}
+</style>
+
+<script>
+function getSelectedTeams() {
+    const checkboxes = document.querySelectorAll('input[name="team_ids"]:checked');
+    return Array.from(checkboxes).map(cb => cb.value);
+}
+
+function updateSelectedCount() {
+    const selected = getSelectedTeams();
+    document.getElementById('selectedCount').textContent = `Selected: ${selected.length} teams`;
+}
+
+// Filter teams by sport
+function filterTeamsBySport() {
+    const sportId = document.getElementById('sportFilter').value;
+    const teamCheckboxes = document.querySelectorAll('.team-checkbox');
+    
+    teamCheckboxes.forEach(checkbox => {
+        if (sportId === '') {
+            // Show all teams
+            checkbox.style.display = 'flex';
+        } else {
+            // Show only teams from selected sport
+            if (checkbox.dataset.sport === sportId) {
+                checkbox.style.display = 'flex';
+            } else {
+                checkbox.style.display = 'none';
+            }
+        }
+    });
+    
+    // Update selected count and button states
+    updateSelectedCount();
+    updateButtonStates();
+}
+
+// Select all teams (only visible ones)
+function selectAllTeams() {
+    const visibleCheckboxes = document.querySelectorAll('.team-checkbox:not([style*="display: none"]) input[name="team_ids"]');
+    visibleCheckboxes.forEach(checkbox => {
+        checkbox.checked = true;
+    });
+    updateSelectedCount();
+    updateButtonStates();
+}
+
+// Deselect all teams
+function deselectAllTeams() {
+    document.querySelectorAll('input[name="team_ids"]').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+    updateSelectedCount();
+    updateButtonStates();
+}
+
+// Update button states based on team selection
+function updateButtonStates() {
+    const selectedCount = getSelectedTeams().length;
+    
+    // Enable/disable buttons based on selection
+    const sportTournamentsBtn = document.getElementById('generateSportTournamentsBtn');
+    
+    if (sportTournamentsBtn) {
+        sportTournamentsBtn.disabled = selectedCount < 2;
+    }
+}
+
+// Add event listeners to checkboxes
+document.querySelectorAll('input[name="team_ids"]').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        updateSelectedCount();
+        updateButtonStates();
+    });
+});
+
+// Initialize selected count and button states on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateSelectedCount();
+    updateButtonStates();
+});
+
+function prepareSportTournaments() {
+    const selected = getSelectedTeams();
+    
+    if (selected.length < 2) {
+        alert('At least 2 teams are required');
+        return;
+    }
+    
+    const container = document.getElementById('sportTournamentTeams');
+    container.innerHTML = '';
+    selected.forEach(teamId => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'team_ids';
+        input.value = teamId;
+        container.appendChild(input);
+    });
+    
+    // Submit the form
+    document.getElementById('sportTournamentForm').submit();
+}
+</script>
+{% endblock %}

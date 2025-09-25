@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2>Match Fixtures</h2>
+    
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Fixture Controls</h4>
+                </div>
+                <div class="card-body">
+                    <button class="btn btn-primary" onclick="checkClashes()">
+                        <i class="fas fa-exclamation-triangle"></i> Check for Clashes
+                    </button>
+                    <button class="btn btn-success" onclick="rescheduleAll()" id="rescheduleBtn" style="display:none;">
+                        <i class="fas fa-sync-alt"></i> Reschedule Clashing Matches
+                    </button>
+                    <div id="clashMessage" class="mt-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>All Scheduled Matches</h4>
+                    <small class="text-muted">Latest matches at the bottom</small>
+                </div>
+                <div class="card-body">
+                    {% if matches %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover" id="fixturesTable">
+                            <thead>
+                                <tr>
+                                    <th>Date & Time</th>
+                                    <th>Home Team</th>
+                                    <th>Away Team</th>
+                                    <th>Venue</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for match in matches | sort(attribute='date') %}
+                                <tr data-match-id="{{ match.id }}" data-clash="false">
+                                    <td>
+                                        {% if match.date %}
+                                            {% if match.date is string %}
+                                                {{ match.date }}
+                                            {% else %}
+                                                {{ match.date.strftime('%Y-%m-%d %H:%M') }}
+                                            {% endif %}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ match.home_team.name if match.home_team else 'TBD' }}</td>
+                                    <td>{{ match.away_team.name if match.away_team else 'TBD' }}</td>
+                                    <td>{{ match.venue.name if match.venue else (match.location if match.location else 'No Venue Assigned') }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if match.status == 'completed' %}success{% elif match.status == 'scheduled' %}primary{% else %}warning{% endif %}">
+                                            {{ match.status.title() }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-outline-primary reschedule-btn" data-match-id="{{ match.id }}">
+                                            <i class="fas fa-clock"></i> Reschedule
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <h5>No matches scheduled yet</h5>
+                        <p>Matches will appear here once they are scheduled.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for rescheduling -->
+<div class="modal fade" id="rescheduleModal" tabindex="-1" aria-labelledby="rescheduleModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="rescheduleModalLabel">Reschedule Match</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="suggestedTimes">
+                    <p>Loading available time slots...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function checkClashes() {
+    const table = document.getElementById('fixturesTable');
+    const rows = table.querySelectorAll('tbody tr');
+    const clashMessage = document.getElementById('clashMessage');
+    const rescheduleBtn = document.getElementById('rescheduleBtn');
+    
+    // Reset all rows
+    rows.forEach(row => {
+        row.style.backgroundColor = '';
+        row.dataset.clash = 'false';
+    });
+    
+    // Group matches by datetime and venue to find clashes
+    // Also check for team conflicts (same team playing at same time)
+    const clashGroups = {};
+    const teamConflicts = {};
+    
+    rows.forEach(row => {
+        const dateTime = row.cells[0].textContent;
+        const venue = row.cells[3].textContent;
+        const homeTeam = row.cells[1].textContent;
+        const awayTeam = row.cells[2].textContent;
+        
+        // Venue-based clashes (same time, same venue)
+        const venueKey = dateTime + '|' + venue;
+        if (!clashGroups[venueKey]) {
+            clashGroups[venueKey] = [];
+        }
+        clashGroups[venueKey].push(row);
+        
+        // Team-based conflicts (same team playing at same time)
+        const homeTeamKey = dateTime + '|' + homeTeam;
+        const awayTeamKey = dateTime + '|' + awayTeam;
+        
+        if (!teamConflicts[homeTeamKey]) {
+            teamConflicts[homeTeamKey] = [];
+        }
+        teamConflicts[homeTeamKey].push({row: row, role: 'home'});
+        
+        if (!teamConflicts[awayTeamKey]) {
+            teamConflicts[awayTeamKey] = [];
+        }
+        teamConflicts[awayTeamKey].push({row: row, role: 'away'});
+    });
+    
+    // Highlight venue clashes (multiple matches at same venue and time)
+    let clashCount = 0;
+    Object.values(clashGroups).forEach(group => {
+        if (group.length > 1) {
+            clashCount += group.length;
+            group.forEach(row => {
+                row.style.backgroundColor = '#ffebee';
+                row.dataset.clash = 'true';
+                // Add clash type for better identification
+                if (!row.dataset.clashType) {
+                    row.dataset.clashType = 'venue';
+                }
+            });
+        }
+    });
+    
+    // Highlight team conflicts (same team playing at same time)
+    Object.values(teamConflicts).forEach(group => {
+        if (group.length > 1) {
+            // Check if it's not already counted as a venue clash
+            const alreadyCounted = group.some(item => item.row.dataset.clash === 'true');
+            if (!alreadyCounted) {
+                clashCount += group.length;
+            }
+            group.forEach(item => {
+                item.row.style.backgroundColor = '#ffebee';
+                item.row.dataset.clash = 'true';
+                // Add clash type for better identification
+                if (!item.row.dataset.clashType) {
+                    item.row.dataset.clashType = 'team';
+                } else {
+                    item.row.dataset.clashType += ',team';
+                }
+            });
+        }
+    });
+    
+    // Show results
+    if (clashCount > 0) {
+        clashMessage.innerHTML = `
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i> Found ${clashCount} clashing matches!
+                <button class="btn btn-sm btn-warning ms-2" onclick="highlightClashes()">Show All</button>
+            </div>
+        `;
+        rescheduleBtn.style.display = 'inline-block';
+    } else {
+        clashMessage.innerHTML = `
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i> No clashes found!
+            </div>
+        `;
+        rescheduleBtn.style.display = 'none';
+    }
+}
+
+function highlightClashes() {
+    const rows = document.querySelectorAll('tbody tr');
+    rows.forEach(row => {
+        if (row.dataset.clash === 'true') {
+            row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
+}
+
+function rescheduleAll() {
+    const clashRows = document.querySelectorAll('tr[data-clash="true"]');
+    if (clashRows.length === 0) {
+        alert('No clashing matches found.');
+        return;
+    }
+    
+    if (confirm(`Reschedule all ${clashRows.length} clashing matches?`)) {
+        // For now, just show the first clashing match in the modal
+        // In a real implementation, you might want to handle all at once
+        const firstClashMatchId = clashRows[0].dataset.matchId;
+        suggestReschedule(firstClashMatchId);
+    }
+}
+
+function suggestReschedule(matchId) {
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('rescheduleModal'));
+    const modalTitle = document.getElementById('rescheduleModalLabel');
+    const suggestedTimesDiv = document.getElementById('suggestedTimes');
+    
+    // Get the current match information
+    const row = document.querySelector(`tr[data-match-id="${matchId}"]`);
+    const dateTime = row.cells[0].textContent;
+    const homeTeam = row.cells[1].textContent;
+    const awayTeam = row.cells[2].textContent;
+    const venue = row.cells[3].textContent;
+    
+    modalTitle.textContent = `Reschedule: ${homeTeam} vs ${awayTeam}`;
+    suggestedTimesDiv.innerHTML = '<p>Loading available time slots...</p>';
+    modal.show();
+    
+    // Call API to get suggested times
+    fetch(`/api/suggest_reschedule/${matchId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                modalTitle.textContent = `Reschedule: ${homeTeam} vs ${awayTeam}`;
+                if (data.suggestions.length > 0) {
+                    let suggestionsHtml = `<p>Currently scheduled at ${dateTime} at ${venue}</p>`;
+                    suggestionsHtml += '<p><strong>Available time slots:</strong></p><div class="list-group">';
+                    data.suggestions.forEach(suggestion => {
+                        suggestionsHtml += `
+                            <button class="list-group-item list-group-item-action" 
+                                    onclick="confirmReschedule(${matchId}, '${suggestion.datetime}', ${suggestion.venue_id})">
+                                ${suggestion.datetime} at ${suggestion.venue}
+                            </button>
+                        `;
+                    });
+                    suggestionsHtml += '</div>';
+                    suggestedTimesDiv.innerHTML = suggestionsHtml;
+                } else {
+                    suggestedTimesDiv.innerHTML = `<p>Currently scheduled at ${dateTime} at ${venue}</p><p>No available time slots found.</p>`;
+                }
+            } else {
+                suggestedTimesDiv.innerHTML = `<p class="text-danger">Error: ${data.error}</p>`;
+            }
+        })
+        .catch(error => {
+            suggestedTimesDiv.innerHTML = `<p class="text-danger">Error loading suggestions: ${error.message}</p>`;
+        });
+}
+
+function confirmReschedule(matchId, newDateTime, venueId) {
+    // Get the current match information
+    const row = document.querySelector(`tr[data-match-id="${matchId}"]`);
+    const homeTeam = row.cells[1].textContent;
+    const awayTeam = row.cells[2].textContent;
+    const currentDateTime = row.cells[0].textContent;
+    const currentVenue = row.cells[3].textContent;
+    
+    if (confirm(`Reschedule ${homeTeam} vs ${awayTeam}\nFrom: ${currentDateTime} at ${currentVenue}\nTo: ${newDateTime}?`)) {
+        // Show loading message
+        const suggestedTimesDiv = document.getElementById('suggestedTimes');
+        suggestedTimesDiv.innerHTML = '<p>Rescheduling match...</p>';
+        
+        // Call API to reschedule the match
+        fetch('/api/reschedule_match', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                match_id: matchId,
+                new_datetime: newDateTime,
+                new_venue_id: venueId
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                // Close modal and refresh page to show updated schedule
+                bootstrap.Modal.getInstance(document.getElementById('rescheduleModal')).hide();
+                location.reload();
+            } else {
+                alert('Error: ' + data.error);
+                // Re-enable the modal
+                suggestedTimesDiv.innerHTML = '<p>Rescheduling failed. Please try again.</p>';
+            }
+        })
+        .catch(error => {
+            alert('Error rescheduling match: ' + error.message);
+            // Re-enable the modal
+            suggestedTimesDiv.innerHTML = '<p>Rescheduling failed. Please try again.</p>';
+        });
+    }
+}
+
+// Auto-check for clashes on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Add event listeners to reschedule buttons
+    document.querySelectorAll('.reschedule-btn').forEach(button => {
+        button.addEventListener('click', function() {
+            const matchId = this.getAttribute('data-match-id');
+            suggestReschedule(matchId);
+        });
+    });
+    
+    // Uncomment the next line to auto-check for clashes on page load
+    // checkClashes();
+});
+</script>
+{% endblock %}

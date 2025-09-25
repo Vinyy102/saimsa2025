@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tournament Manager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --success-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+        }
+        
+        body {
+            background-color: #f5f7f9;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+            border-radius: 0 0 10px 10px;
+        }
+        
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+            border: none;
+        }
+        
+        .card-header {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+        }
+        
+        .team-checkbox {
+            padding: 0.8rem;
+            border-radius: 8px;
+            background-color: white;
+            margin-bottom: 0.5rem;
+            border: 1px solid #e1e5eb;
+            transition: all 0.3s;
+        }
+        
+        .team-checkbox:hover {
+            background-color: #e8f4ff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .team-checkbox input[type="checkbox"] {
+            margin-right: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, var(--primary-color), #2c3e50);
+            border: none;
+            padding: 0.6rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(to right, #2980b9, #1a252f);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .progress-bar {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(45deg, var(--success-color), #20c997);
+            color: white;
+            text-align: center;
+            font-size: 14px;
+            line-height: 30px;
+            transition: width 0.5s ease;
+        }
+        
+        .group-card {
+            border-left: 4px solid var(--primary-color);
+            transition: transform 0.3s;
+        }
+        
+        .group-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .standings-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .standings-table th {
+            background-color: #e9ecef;
+            padding: 0.75rem;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .standings-table td {
+            padding: 0.75rem;
+            text-align: center;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .standings-table tr.qualified {
+            background-color: #d4edda;
+            font-weight: bold;
+        }
+        
+        .match-card {
+            border: 1px solid #e1e5eb;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background-color: white;
+        }
+        
+        .score-input {
+            width: 50px;
+            text-align: center;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            padding: 0.25rem;
+        }
+        
+        .bracket-container {
+            display: flex;
+            justify-content: center;
+            margin: 2rem 0;
+        }
+        
+        .bracket-stage {
+            text-align: center;
+            padding: 1rem;
+            margin: 0 1rem;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            min-width: 120px;
+        }
+        
+        .bracket-stage.active {
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            color: white;
+        }
+        
+        .bracket-stage.complete {
+            background: linear-gradient(to right, var(--success-color), #20c997);
+            color: white;
+        }
+        
+        .tournament-status {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--secondary-color);
+            margin-bottom: 1rem;
+        }
+        
+        .qualified-badge {
+            background-color: var(--success-color);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-left: 0.5rem;
+        }
+        
+        @media (max-width: 768px) {
+            .teams-grid {
+                grid-template-columns: 1fr !important;
+            }
+            
+            .groups-container {
+                grid-template-columns: 1fr !important;
+            }
+            
+            .match-card {
+                flex-direction: column;
+            }
+            
+            .score-inputs {
+                margin: 1rem 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header text-center">
+        <div class="container">
+            <h1><i class="fas fa-trophy me-2"></i>Tournament Manager</h1>
+            <p class="lead">Create and manage your group stage tournaments with ease</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Team Selection Section -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="mb-0">Select Teams for Tournament</h3>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>Select at least 6 teams to create a group stage tournament. Teams will be distributed evenly into groups.
+                </div>
+                
+                <div class="teams-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem;">
+                    <div class="team-checkbox">
+                        <input type="checkbox" id="team1" value="1">
+                        <label for="team1">FC Barcelona</label>
+                    </div>
+                    <div class="team-checkbox">
+                        <input type="checkbox" id="team2" value="2">
+                        <label for="team2">Real Madrid</label>
+                    </div>
+                    <div class="team-checkbox">
+                        <input type="checkbox" id="team3" value="3">
+                        <label for="team3">Manchester United</label>
+                    </div>
+                    <div class="team-checkbox">
+                        <input type="checkbox" id="team4" value="4">
+                        <label for="team4">Bayern Munich</label>
+                    </div>
+                    <div class="team-checkbox">
+                        <input type="checkbox" id="team5" value="5">
+                        <label for="team5">Paris Saint-Germain</label>
+                    </div>
+                    <div class="team-checkbox">
+                        <input type="checkbox" id="team6" value="6">
+                        <label for="team6">Juventus</label>
+                    </div>
+                    <div class="team-checkbox">
+                        <input type="checkbox" id="team7" value="7">
+                        <label for="team7">Liverpool</label>
+                    </div>
+                    <div class="team-checkbox">
+                        <input type="checkbox" id="team8" value="8">
+                        <label for="team8">Chelsea</label>
+                    </div>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mt-4">
+                    <div class="selected-count">
+                        <span id="selectedTeamsCount">0</span> teams selected
+                    </div>
+                    <button id="generateGroupsBtn" class="btn btn-primary" disabled>
+                        <i class="fas fa-layer-group me-2"></i>Generate Groups
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tournament Progress Section -->
+        <div class="card mb-4" id="tournamentProgress" style="display: none;">
+            <div class="card-header">
+                <h3 class="mb-0">Tournament Progress</h3>
+            </div>
+            <div class="card-body">
+                <div class="tournament-status">
+                    <span id="tournamentStage">Group Stage</span>
+                </div>
+                
+                <div class="progress mb-4" style="height: 30px;">
+                    <div id="progressFill" class="progress-fill" style="width: 0%;">0/0 matches completed</div>
+                </div>
+                
+                <!-- In the tournament progress section, update the bracket visualization -->
+                <div class="bracket-container">
+                    <div class="bracket-stage complete" id="groupStage">
+                        <i class="fas fa-users fa-2x mb-2"></i>
+                        <div>Group Stage</div>
+                    </div>
+                    <div class="bracket-arrow"><i class="fas fa-arrow-right fa-2x"></i></div>
+                    <div class="bracket-stage" id="round16">
+                        <i class="fas fa-bracket fa-2x mb-2"></i>
+                        <div>Round of 16</div>
+                    </div>
+                    <div class="bracket-arrow"><i class="fas fa-arrow-right fa-2x"></i></div>
+                    <div class="bracket-stage" id="quarterFinal">
+                        <i class="fas fa-bracket fa-2x mb-2"></i>
+                        <div>Quarter Finals</div>
+                    </div>
+                    <div class="bracket-arrow"><i class="fas fa-arrow-right fa-2x"></i></div>
+                    <div class="bracket-stage" id="semiFinal">
+                        <i class="fas fa-bracket fa-2x mb-2"></i>
+                        <div>Semi Finals</div>
+                    </div>
+                    <div class="bracket-arrow"><i class="fas fa-arrow-right fa-2x"></i></div>
+                    <div class="bracket-stage" id="finalStage">
+                        <i class="fas fa-trophy fa-2x mb-2"></i>
+                        <div>Final</div>
+                    </div>
+                </div>
+
+                <!-- Add champion display -->
+                <div id="championDisplay" class="text-center mt-4" style="display: none;">
+                    <div class="champion-card card">
+                        <div class="card-header bg-warning">
+                            <h3 class="mb-0">🏆 Tournament Champion 🏆</h3>
+                        </div>
+                        <div class="card-body">
+                            <h2 id="championName" class="text-success"></h2>
+                            <p class="lead">Congratulations to the winners!</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-4">
+                    <button id="generateKnockoutBtn" class="btn btn-success" style="display: none;">
+                        <i class="fas fa-forward me-2"></i>Generate Knockout Stage
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Group Standings Section -->
+        <div class="card mb-4" id="groupStandings" style="display: none;">
+            <div class="card-header">
+                <h3 class="mb-0">Group Standings</h3>
+            </div>
+            <div class="card-body">
+                <div id="groupsContainer" class="groups-container" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem;">
+                    <!-- Groups will be generated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Match Fixtures Section -->
+        <div class="card mb-4" id="matchFixtures" style="display: none;">
+            <div class="card-header">
+                <h3 class="mb-0">Match Fixtures</h3>
+            </div>
+            <div class="card-body">
+                <ul class="nav nav-pills mb-3" id="groupTabs" role="tablist">
+                    <!-- Group tabs will be generated here -->
+                </ul>
+                
+                <div class="tab-content" id="groupTabContent">
+                    <!-- Group match content will be generated here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data for teams and matches
+        const teamsData = {
+            1: { id: 1, name: "FC Barcelona" },
+            2: { id: 2, name: "Real Madrid" },
+            3: { id: 3, name: "Manchester United" },
+            4: { id: 4, name: "Bayern Munich" },
+            5: { id: 5, name: "Paris Saint-Germain" },
+            6: { id: 6, name: "Juventus" },
+            7: { id: 7, name: "Liverpool" },
+            8: { id: 8, name: "Chelsea" }
+        };
+
+        let tournamentState = {
+            started: false,
+            groups: {},
+            matches: {},
+            standings: {},
+            completedMatches: 0,
+            totalMatches: 0
+        };
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add event listeners to team checkboxes
+            const checkboxes = document.querySelectorAll('.team-checkbox input[type="checkbox"]');
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', updateSelectedCount);
+            });
+            
+            // Generate groups button
+            document.getElementById('generateGroupsBtn').addEventListener('click', generateGroups);
+            
+            // Generate knockout button
+            document.getElementById('generateKnockoutBtn').addEventListener('click', generateKnockoutStage);
+        });
+
+        // Update selected teams count
+        function updateSelectedCount() {
+            const selected = document.querySelectorAll('.team-checkbox input[type="checkbox"]:checked');
+            const count = selected.length;
+            document.getElementById('selectedTeamsCount').textContent = count;
+            
+            const generateBtn = document.getElementById('generateGroupsBtn');
+            generateBtn.disabled = count < 6;
+        }
+
+        // Generate groups based on selected teams
+        function generateGroups() {
+            const selected = document.querySelectorAll('.team-checkbox input[type="checkbox"]:checked');
+            if (selected.length < 6) {
+                alert('Please select at least 6 teams to create a group stage tournament.');
+                return;
+            }
+            
+            const selectedTeams = Array.from(selected).map(checkbox => parseInt(checkbox.value));
+            
+            // Determine group structure with mixed group sizes
+            // Create groups with 7 teams for specific teams, 4 for others
+            const { groups, groupSizes } = calculateMixedGroupStructure(selectedTeams);
+            
+            // Shuffle teams randomly
+            shuffleArray(selectedTeams);
+            
+            // Create groups based on calculated structure
+            const groupsResult = {};
+            let teamIndex = 0;
+            
+            Object.keys(groups).forEach((groupName, index) => {
+                const groupSize = groupSizes[index];
+                groupsResult[groupName] = selectedTeams.slice(teamIndex, teamIndex + groupSize);
+                teamIndex += groupSize;
+            });
+            
+            // Generate matches for each group
+            const matches = generateGroupMatches(groupsResult);
+            
+            // Initialize standings
+            const standings = initializeStandings(groupsResult);
+            
+            // Update tournament state
+            tournamentState = {
+                started: true,
+                groups: groupsResult,
+                matches: matches,
+                standings: standings,
+                completedMatches: 0,
+                totalMatches: Object.values(matches).reduce((total, groupMatches) => total + groupMatches.length, 0)
+            };
+            
+            // Update UI
+            updateTournamentUI();
+        }
+
+        // Calculate mixed group structure with 7-team and 4-team groups
+        function calculateMixedGroupStructure(teams) {
+            const teamCount = teams.length;
+            const groups = {};
+            const groupSizes = [];
+            
+            // Calculate how many 7-team groups we can create
+            const sevenTeamGroups = Math.floor(teamCount / 7);
+            const remainder = teamCount % 7;
+            
+            // Create 7-team groups first
+            for (let i = 0; i < sevenTeamGroups; i++) {
+                const groupName = String.fromCharCode(65 + i); // A, B, C, etc.
+                groups[groupName] = [];
+                groupSizes.push(7);
+            }
+            
+            // Handle remainder
+            if (remainder > 0) {
+                if (remainder >= 4) {
+                    // Create one more group with the remainder if it's 4 or more
+                    const groupName = String.fromCharCode(65 + sevenTeamGroups);
+                    groups[groupName] = [];
+                    groupSizes.push(remainder);
+                } else if (sevenTeamGroups > 0) {
+                    // If remainder is less than 4, add to last 7-team group
+                    groupSizes[groupSizes.length - 1] += remainder;
+                } else {
+                    // Special case: if we can't make groups of 7 and remainder < 4,
+                    // create groups of 4 and 3 as needed
+                    const fourTeamGroups = Math.floor(teamCount / 4);
+                    const finalRemainder = teamCount % 4;
+                    
+                    for (let i = 0; i < fourTeamGroups; i++) {
+                        const groupName = String.fromCharCode(65 + i);
+                        groups[groupName] = [];
+                        groupSizes.push(4);
+                    }
+                    
+                    if (finalRemainder > 0) {
+                        const groupName = String.fromCharCode(65 + fourTeamGroups);
+                        groups[groupName] = [];
+                        groupSizes.push(finalRemainder);
+                    }
+                }
+            }
+            
+            return { groups, groupSizes };
+        }
+
+        // Shuffle array (Fisher-Yates algorithm)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Generate matches for each group
+        function generateGroupMatches(groups) {
+            const matches = {};
+            
+            for (const [groupName, teamIds] of Object.entries(groups)) {
+                matches[groupName] = [];
+                
+                // Generate round-robin matches
+                for (let i = 0; i < teamIds.length; i++) {
+                    for (let j = i + 1; j < teamIds.length; j++) {
+                        const matchId = `${groupName}_${i}_${j}`;
+                        matches[groupName].push({
+                            id: matchId,
+                            homeTeam: teamIds[i],
+                            awayTeam: teamIds[j],
+                            homeScore: null,
+                            awayScore: null,
+                            played: false,
+                            group: groupName
+                        });
+                    }
+                }
+            }
+            
+            return matches;
+        }
+
+        // Initialize standings for each group
+        function initializeStandings(groups) {
+            const standings = {};
+            
+            for (const [groupName, teamIds] of Object.entries(groups)) {
+                standings[groupName] = {};
+                
+                for (const teamId of teamIds) {
+                    standings[groupName][teamId] = {
+                        teamId: teamId,
+                        played: 0,
+                        won: 0,
+                        drawn: 0,
+                        lost: 0,
+                        goalsFor: 0,
+                        goalsAgainst: 0,
+                        goalDifference: 0,
+                        points: 0
+                    };
+                }
+            }
+            
+            return standings;
+        }
+
+        // Update tournament UI
+        function updateTournamentUI() {
+            // Show tournament sections
+            document.getElementById('tournamentProgress').style.display = 'block';
+            document.getElementById('groupStandings').style.display = 'block';
+            document.getElementById('matchFixtures').style.display = 'block';
+            
+            // Update progress
+            const progressPercent = tournamentState.totalMatches > 0 ? 
+                (tournamentState.completedMatches / tournamentState.totalMatches) * 100 : 0;
+            
+            document.getElementById('progressFill').style.width = `${progressPercent}%`;
+            document.getElementById('progressFill').textContent = 
+                `${tournamentState.completedMatches}/${tournamentState.totalMatches} matches completed`;
+            
+            // Render group standings
+            renderGroupStandings();
+            
+            // Render match fixtures
+            renderMatchFixtures();
+            
+            // Show/hide generate knockout button
+            const knockoutBtn = document.getElementById('generateKnockoutBtn');
+            knockoutBtn.style.display = tournamentState.completedMatches === tournamentState.totalMatches ? 
+                'block' : 'none';
+        }
+
+        // Render group standings
+        function renderGroupStandings() {
+            const groupsContainer = document.getElementById('groupsContainer');
+            groupsContainer.innerHTML = '';
+            
+            for (const [groupName, standings] of Object.entries(tournamentState.standings)) {
+                // Convert standings object to array and sort
+                const standingsArray = Object.values(standings);
+                standingsArray.sort((a, b) => {
+                    if (b.points !== a.points) return b.points - a.points;
+                    if (b.goalDifference !== a.goalDifference) return b.goalDifference - a.goalDifference;
+                    return b.goalsFor - a.goalsFor;
+                });
+                
+                // Create group card
+                const groupCard = document.createElement('div');
+                groupCard.className = 'group-card card';
+                
+                let groupHTML = `
+                    <div class="card-header">Group ${groupName}</div>
+                    <div class="card-body">
+                        <table class="standings-table">
+                            <thead>
+                                <tr>
+                                    <th>Team</th>
+                                    <th>P</th>
+                                    <th>W</th>
+                                    <th>D</th>
+                                    <th>L</th>
+                                    <th>GF</th>
+                                    <th>GA</th>
+                                    <th>GD</th>
+                                    <th>Pts</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                for (let i = 0; i < standingsArray.length; i++) {
+                    const teamStanding = standingsArray[i];
+                    const team = teamsData[teamStanding.teamId];
+                    const isQualified = i < 2; // Top 2 teams qualify
+                    
+                    groupHTML += `
+                        <tr class="${isQualified ? 'qualified' : ''}">
+                            <td class="text-start">${team.name} ${isQualified ? '<span class="qualified-badge">Q</span>' : ''}</td>
+                            <td>${teamStanding.played}</td>
+                            <td>${teamStanding.won}</td>
+                            <td>${teamStanding.drawn}</td>
+                            <td>${teamStanding.lost}</td>
+                            <td>${teamStanding.goalsFor}</td>
+                            <td>${teamStanding.goalsAgainst}</td>
+                            <td>${teamStanding.goalDifference}</td>
+                            <td><strong>${teamStanding.points}</strong></td>
+                        </tr>
+                    `;
+                }
+                
+                groupHTML += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+                
+                groupCard.innerHTML = groupHTML;
+                groupsContainer.appendChild(groupCard);
+            }
+        }
+
+        // Render match fixtures
+        function renderMatchFixtures() {
+            const groupTabs = document.getElementById('groupTabs');
+            const groupTabContent = document.getElementById('groupTabContent');
+            
+            groupTabs.innerHTML = '';
+            groupTabContent.innerHTML = '';
+            
+            let firstTab = true;
+            
+            for (const [groupName, matches] of Object.entries(tournamentState.matches)) {
+                // Create tab
+                const tab = document.createElement('li');
+                tab.className = 'nav-item';
+                tab.innerHTML = `
+                    <a class="nav-link ${firstTab ? 'active' : ''}" id="group-${groupName}-tab" data-bs-toggle="pill" 
+                       href="#group-${groupName}" role="tab">Group ${groupName}</a>
+                `;
+                groupTabs.appendChild(tab);
+                
+                // Create tab content
+                const tabPane = document.createElement('div');
+                tabPane.className = `tab-pane fade ${firstTab ? 'show active' : ''}`;
+                tabPane.id = `group-${groupName}`;
+                tabPane.setAttribute('role', 'tabpanel');
+                
+                let matchesHTML = '';
+                
+                for (const match of matches) {
+                    const homeTeam = teamsData[match.homeTeam];
+                    const awayTeam = teamsData[match.awayTeam];
+                    
+                    matchesHTML += `
+                        <div class="match-card d-flex justify-content-between align-items-center">
+                            <div class="team-names">
+                                <div class="fw-bold">${homeTeam.name}</div>
+                                <div class="fw-bold">${awayTeam.name}</div>
+                            </div>
+                            <div class="score-inputs d-flex align-items-center">
+                                <input type="number" min="0" class="score-input me-2 home-score" 
+                                    value="${match.homeScore !== null ? match.homeScore : ''}" 
+                                    data-match="${match.id}" data-team="home"
+                                    ${match.played ? 'disabled' : ''}>
+                                <span class="mx-2">-</span>
+                                <input type="number" min="0" class="score-input ms-2 away-score" 
+                                    value="${match.awayScore !== null ? match.awayScore : ''}" 
+                                    data-match="${match.id}" data-team="away"
+                                    ${match.played ? 'disabled' : ''}>
+                            </div>
+                            <div class="match-actions">
+                                ${match.played ? 
+                                    `<span class="badge bg-success">Completed</span>` : 
+                                    `<button class="btn btn-sm btn-primary update-score" data-match="${match.id}">Update</button>`
+                                }
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                tabPane.innerHTML = matchesHTML;
+                groupTabContent.appendChild(tabPane);
+                
+                firstTab = false;
+            }
+            
+            // Add event listeners to update buttons
+            const updateButtons = document.querySelectorAll('.update-score');
+            updateButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const matchId = this.getAttribute('data-match');
+                    updateMatchScore(matchId);
+                });
+            });
+        }
+
+        // Update match score
+        function updateMatchScore(matchId) {
+            const homeScoreInput = document.querySelector(`.home-score[data-match="${matchId}"]`);
+            const awayScoreInput = document.querySelector(`.away-score[data-match="${matchId}"]`);
+            
+            const homeScore = parseInt(homeScoreInput.value);
+            const awayScore = parseInt(awayScoreInput.value);
+            
+            if (isNaN(homeScore) || isNaN(awayScore) || homeScore < 0 || awayScore < 0) {
+                alert('Please enter valid scores for both teams.');
+                return;
+            }
+            
+            // Find the match
+            let match = null;
+            let groupName = '';
+            
+            for (const [group, matches] of Object.entries(tournamentState.matches)) {
+                const foundMatch = matches.find(m => m.id === matchId);
+                if (foundMatch) {
+                    match = foundMatch;
+                    groupName = group;
+                    break;
+                }
+            }
+            
+            if (!match) return;
+            
+            // Update match
+            match.homeScore = homeScore;
+            match.awayScore = awayScore;
+            match.played = true;
+            
+            // Update standings
+            updateStandings(groupName, match.homeTeam, match.awayTeam, homeScore, awayScore);
+            
+            // Update tournament state
+            tournamentState.completedMatches++;
+            
+            // Update UI
+            updateTournamentUI();
+        }
+
+        // Update standings based on match result
+        function updateStandings(groupName, homeTeamId, awayTeamId, homeScore, awayScore) {
+            const homeStanding = tournamentState.standings[groupName][homeTeamId];
+            const awayStanding = tournamentState.standings[groupName][awayTeamId];
+            
+            // Update matches played
+            homeStanding.played++;
+            awayStanding.played++;
+            
+            // Update goals
+            homeStanding.goalsFor += homeScore;
+            homeStanding.goalsAgainst += awayScore;
+            homeStanding.goalDifference = homeStanding.goalsFor - homeStanding.goalsAgainst;
+            
+            awayStanding.goalsFor += awayScore;
+            awayStanding.goalsAgainst += homeScore;
+            awayStanding.goalDifference = awayStanding.goalsFor - awayStanding.goalsAgainst;
+            
+            // Update points and results
+            if (homeScore > awayScore) {
+                homeStanding.won++;
+                homeStanding.points += 3;
+                awayStanding.lost++;
+            } else if (awayScore > homeScore) {
+                awayStanding.won++;
+                awayStanding.points += 3;
+                homeStanding.lost++;
+            } else {
+                homeStanding.drawn++;
+                homeStanding.points += 1;
+                awayStanding.drawn++;
+                awayStanding.points += 1;
+            }
+        }
+
+    // Modify the generateKnockoutStage function to handle multiple rounds
+        // Replace the generateKnockoutStage function with this:
+        function generateKnockoutStage() {
+            if (tournamentState.completedMatches !== tournamentState.totalMatches) {
+                alert('Please complete all group stage matches before generating the knockout stage.');
+                return;
+            }
+
+            // Show loading state
+            const button = document.getElementById('generateKnockoutBtn');
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Generating...';
+
+            // Make AJAX request to server
+            fetch('/generate_complete_knockout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: 'teams_per_group=2' // You can make this dynamic if needed
+            })
+            .then(response => {
+                if (response.redirected) {
+                    // Server is redirecting us, follow the redirect
+                    window.location.href = response.url;
+                } else if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error('Network response was not ok');
+                }
+            })
+            .then(data => {
+                if (data && data.redirect) {
+                    window.location.href = data.redirect;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Error generating knockout stage. Please try again.');
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-forward me-2"></i>Generate Knockout Stage';
+            });
+        }
+
+        // Add function to generate complete knockout bracket
+        function generateCompleteKnockoutBracket(teams) {
+            tournamentState.knockout = {
+                rounds: {},
+                currentRound: 1
+            };
+            
+            let currentRoundTeams = teams;
+            let roundNumber = 1;
+            
+            while (currentRoundTeams.length > 1) {
+                const roundMatches = [];
+                const nextRoundTeams = [];
+                
+                // Create matches for current round
+                for (let i = 0; i < currentRoundTeams.length; i += 2) {
+                    if (i + 1 < currentRoundTeams.length) {
+                        const matchId = `round${roundNumber}_match${i/2 + 1}`;
+                        const match = {
+                            id: matchId,
+                            homeTeam: currentRoundTeams[i],
+                            awayTeam: currentRoundTeams[i + 1],
+                            homeScore: null,
+                            awayScore: null,
+                            played: false,
+                            round: roundNumber
+                        };
+                        
+                        roundMatches.push(match);
+                        
+                        // Add placeholder for winner
+                        nextRoundTeams.push(null);
+                    }
+                }
+                
+                tournamentState.knockout.rounds[roundNumber] = roundMatches;
+                currentRoundTeams = nextRoundTeams;
+                roundNumber++;
+            }
+            
+            // Update total matches count to include knockout matches
+            const knockoutMatchesCount = Object.values(tournamentState.knockout.rounds)
+                .reduce((total, roundMatches) => total + roundMatches.length, 0);
+            
+            tournamentState.totalMatches += knockoutMatchesCount;
+        }
+
+        function updateBracketVisualization() {
+            const progress = tournamentState.progress || {};
+            
+            // Reset all stages
+            document.querySelectorAll('.bracket-stage').forEach(stage => {
+                stage.classList.remove('active', 'complete');
+            });
+            
+            // Mark group stage as complete if done
+            if (progress.group_stage_complete) {
+                document.getElementById('groupStage').classList.add('complete');
+            }
+            
+            // Activate appropriate knockout stages based on current round
+            if (progress.current_knockout_round > 0) {
+                const roundStages = {
+                    1: 'round16',
+                    2: 'quarterFinal', 
+                    3: 'semiFinal',
+                    4: 'finalStage'
+                };
+                
+                for (let round = 1; round <= progress.current_knockout_round; round++) {
+                    const stageId = roundStages[round];
+                    if (stageId) {
+                        document.getElementById(stageId).classList.add('active');
+                    }
+                }
+            }
+            
+            // Show champion if tournament is complete
+            if (progress.tournament_complete && progress.champion) {
+                document.getElementById('championName').textContent = progress.champion.name;
+                document.getElementById('championDisplay').style.display = 'block';
+                document.getElementById('finalStage').classList.add('complete');
+            }
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html> 

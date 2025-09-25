@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card">
+        <div class="login-header">
+            <h2>🏆 Admin Login</h2>
+            <p>Sign in to manage tournaments</p>
+        </div>
+        
+        <form method="POST" class="login-form">
+            {{ form.hidden_tag() }}
+            
+            <div class="form-group">
+                <div class="input-wrapper">
+                    {{ form.username(class="form-control", placeholder="Username") }}
+                    <div class="input-icon">👤</div>
+                </div>
+                {% for error in form.username.errors %}
+                    <div class="error-message">{{ error }}</div>
+                {% endfor %}
+            </div>
+            
+            <div class="form-group">
+                <div class="input-wrapper">
+                    {{ form.password(class="form-control", placeholder="Password") }}
+                    <div class="input-icon">🔒</div>
+                </div>
+                {% for error in form.password.errors %}
+                    <div class="error-message">{{ error }}</div>
+                {% endfor %}
+            </div>
+            
+            <div class="form-group checkbox-group">
+                <label class="custom-checkbox">
+                    {{ form.remember_me(class="hidden-checkbox") }}
+                    <span class="checkmark"></span>
+                    <span class="checkbox-label">Remember me</span>
+                </label>
+            </div>
+            
+            <div class="form-group">
+                {{ form.submit(class="btn btn-primary") }}
+            </div>
+        </form>
+        
+        <div class="login-links">
+            <a href="{{ url_for('main.index') }}">← Back to Home</a>
+        </div>
+    </div>
+</div>
+
+<style>
+.login-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60vh;
+    padding: 1rem;
+    background: var(--gradient-primary);
+}
+
+.login-card {
+    background: rgba(255, 255, 255, 0.95);
+    border-radius: 12px;
+    padding: 1.8rem;
+    box-shadow: 0 8px 20px var(--shadow-navy);
+    width: 100%;
+    max-width: 380px; /* Controls the WIDTH */
+    min-height: 420px; /* Controls the minimum HEIGHT */
+    border: 1px solid var(--gray-200);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Distributes space evenly */
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+.login-header h2 {
+    color: var(--navy-primary);
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+}
+
+.login-header p {
+    color: var(--gray-600);
+    font-size: 0.9rem;
+    margin: 0;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    flex-grow: 1; /* Takes available space */
+    justify-content: center; /* Centers form vertically */
+}
+
+.form-group { 
+    display: flex; 
+    flex-direction: column; 
+}
+
+.input-wrapper { 
+    position: relative; 
+}
+
+.input-icon {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+    color: var(--navy-primary);
+}
+
+.form-control {
+    padding: 11px 14px;
+    border: 2px solid var(--gray-200);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+    background: var(--gray-50);
+    padding-right: 40px;
+    width: 100%;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--sky-blue);
+    background: var(--white-pure);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* Custom slim checkbox styles */
+.checkbox-group {
+    margin: 0.5rem 0;
+}
+
+.custom-checkbox {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: var(--gray-600);
+    gap: 0.5rem;
+}
+
+.hidden-checkbox {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.checkmark {
+    position: relative;
+    display: inline-block;
+    width: 16px;  /* Slimmer width */
+    height: 16px; /* Slimmer height */
+    background: var(--gray-50);
+    border: 2px solid var(--gray-300);
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+    left: 5px;
+    top: 2px;
+    width: 4px;
+    height: 8px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+
+.hidden-checkbox:checked ~ .checkmark {
+    background: var(--navy-primary);
+    border-color: var(--navy-primary);
+}
+
+.hidden-checkbox:checked ~ .checkmark:after {
+    display: block;
+}
+
+.hidden-checkbox:focus ~ .checkmark {
+    box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.2);
+}
+
+.checkbox-label {
+    font-size: 0.9rem;
+    color: var(--gray-600);
+}
+
+.btn {
+    padding: 11px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: none;
+}
+
+.btn-primary {
+    background: var(--gradient-secondary);
+    color: var(--white-pure);
+    width: 100%;
+    box-shadow: 0 2px 6px var(--shadow-green);
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, var(--green-dark) 0%, var(--sky-blue) 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px var(--shadow-green);
+}
+
+.error-message {
+    color: #dc2626;
+    font-size: 0.85rem;
+    margin-top: 0.3rem;
+}
+
+.login-links {
+    text-align: center;
+    margin-top: auto; /* Pushes to bottom of card */
+    padding-top: 1rem;
+    border-top: 1px solid var(--gray-200);
+}
+
+.login-links a {
+    color: var(--navy-primary);
+    font-weight: 600;
+    text-decoration: none;
+    font-size: 0.9rem;
+}
+
+.login-links a:hover {
+    color: var(--sky-blue);
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .login-card { 
+        max-width: 90%; 
+        padding: 1.5rem;
+        min-height: 200px; /* Slightly shorter on mobile */
+    }
+    
+    .login-header h2 { 
+        font-size: 1.3rem; 
+    }
+    
+    .checkmark {
+        width: 14px;
+        height: 14px;
+    }
+    
+    .checkmark:after {
+        left: 4px;
+        top: 1px;
+        width: 3px;
+        height: 7px;
+    }
+}
+</style>
+{% endblock %}

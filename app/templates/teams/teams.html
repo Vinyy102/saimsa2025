@@ -1,0 +1,465 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="teams-container">
+    <div class="header-section">
+        <h2>Teams Management</h2>
+        <p class="subtitle">
+            {% if selected_sport %}
+                Showing teams for <strong>{{ selected_sport.name }}</strong> database
+            {% else %}
+                Showing all teams from all sports
+            {% endif %}
+        </p>
+    </div>
+
+    {% if current_user.is_authenticated and current_user.can_manage_admins() %}
+        <a href="{{ url_for('main.create_team') }}" class="btn btn-primary mb-4">Create New Team</a>
+    {% endif %}
+
+    <!-- Search Form -->
+    <div class="search-container">
+        <form method="GET" action="{{ url_for('main.teams') }}" class="search-form">
+            <div class="search-input-group">
+                <input type="text" name="search" placeholder="Search teams by name, coach, or country..." 
+                       value="{{ search_query or '' }}" class="search-input">
+                <button type="submit" class="btn btn-primary search-btn">Search</button>
+                {% if search_query %}
+                <a href="{{ url_for('main.teams') }}" class="btn btn-outline clear-btn">Clear</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Sport Filter Toggle -->
+    {% if teams_ann %}
+        {% set sports_list = [] %}
+        {% for item in teams_ann %}
+            {% if item.sport_name not in sports_list %}
+                {% if sports_list.append(item.sport_name) %}{% endif %}
+            {% endif %}
+        {% endfor %}
+        
+        <!-- Always show filter container, even with one sport -->
+        <div class="sport-filter-container">
+            <h3>Filter by Sport:</h3>
+            <div class="sport-filter-buttons">
+                <button class="btn btn-outline filter-btn active" data-sport="all">All</button>
+                {% for sport_name in sports_list|sort %}
+                <button class="btn btn-outline filter-btn" data-sport="{{ sport_name }}">{{ sport_name }}</button>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    {% if teams_ann %}
+        <div class="teams-grid">
+            {% for item in teams_ann %}
+            {% set team = item.team %}
+            <div class="team-card" data-sport="{{ item.sport_name }}">
+                <div class="team-card-content">
+                    <h3>{{ team.name }}</h3>
+                    <div class="team-details">
+                        <span class="team-info">Coach: {{ team.coach or 'Not specified' }}</span>
+                        {% if team.country %}
+                            <span class="team-info">Country: {{ team.country }}</span>
+                        {% endif %}
+                        <span class="team-info">Created: 
+                            {% if team.created_at %}
+                                {% if team.created_at is string %}
+                                    {{ team.created_at }}
+                                {% else %}
+                                    {{ team.created_at.strftime('%Y-%m-%d') }}
+                                {% endif %}
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </span>
+                        <span class="team-sport">{{ item.sport_name }}</span>
+                    </div>
+                    <div class="team-actions">
+                        <a href="{{ url_for('main.team_detail', team_id=team.id) }}" class="btn btn-outline">View</a>
+                        {% if current_user.is_authenticated and current_user.can_manage_admins() %}
+                        <form method="post" action="{{ url_for('main.delete_team', team_id=team.id) }}" class="delete-form">
+                            <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this team?');">Delete</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="teams-summary">
+            <p>Total teams: <span id="total-teams-count">{{ teams_ann|length }}</span></p>
+            {% if search_query %}
+            <p class="search-results-info">Search results for: <strong>{{ search_query }}</strong></p>
+            {% endif %}
+        </div>
+    {% else %}
+        <div class="no-teams">
+            <h3>No Teams Found</h3>
+            {% if search_query %}
+            <p>No teams match your search for: <strong>{{ search_query }}</strong></p>
+            <p><a href="{{ url_for('main.teams') }}">Clear search</a> to see all teams.</p>
+            {% else %}
+            <p>
+                {% if selected_sport %}
+                    No teams have been created for the <strong>{{ selected_sport.name }}</strong> database yet.
+                {% else %}
+                    No teams have been created yet.
+                {% endif %}
+            </p>
+            {% endif %}
+            {% if current_user.is_authenticated and current_user.can_manage_admins() %}
+                <a href="{{ url_for('main.create_team') }}" class="btn btn-primary">Create Your First Team</a>
+            {% endif %}
+        </div>
+    {% endif %}
+    
+    {% if current_user.is_authenticated and current_user.can_manage_admins() %}
+    <div class="admin-actions">
+        <form method="post" action="{{ url_for('main.delete_all_teams') }}" class="delete-all-form">
+            <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete ALL teams in the current database? This action cannot be undone.');">Delete All Teams</button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .teams-container {
+        padding: 12px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .header-section {
+        margin-bottom: 16px;
+    }
+    
+    .header-section h2 {
+        font-size: 1.6rem;
+        margin-bottom: 6px;
+        color: #E0E0E0; /* Light Gray/Silver */
+    }
+    
+    .subtitle {
+        font-size: 0.9rem;
+        color: #CCCCCC; /* Light Gray */
+        margin-bottom: 12px;
+    }
+    
+    /* Search Styles */
+    .search-container {
+        margin-bottom: 16px;
+    }
+    
+    .search-form {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    
+    .search-input-group {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    
+    .search-input {
+        flex: 1;
+        min-width: 200px;
+        padding: 8px 12px;
+        border: 1px solid #4a90e2;
+        border-radius: 4px;
+        background-color: #1a1d2a;
+        color: #E0E0E0;
+        font-size: 0.9rem;
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: #6aa0f2;
+        box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
+    }
+    
+    .search-btn, .clear-btn {
+        padding: 8px 16px;
+        font-size: 0.9rem;
+    }
+    
+    .search-results-info {
+        font-size: 0.9rem;
+        color: #4a90e2;
+        margin-top: 4px;
+    }
+    
+    .sport-filter-container {
+        margin-bottom: 16px;
+        padding: 12px;
+        background-color: hsla(240, 67%, 1%, 0.822);
+        border-radius: 6px;
+    }
+    
+    .sport-filter-container h3 {
+        margin-top: 0;
+        margin-bottom: 8px;
+        font-size: 1rem;
+        color: #E0E0E0; /* Light Gray/Silver */
+    }
+    
+    .sport-filter-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    
+    .filter-btn {
+        padding: 5px 10px;
+        font-size: 0.85rem;
+        border-radius: 4px;
+        border: 1px solid #4a90e2;
+        background-color: transparent;
+        color: #E0E0E0; /* Light Gray/Silver */
+        cursor: pointer;
+    }
+    
+    .filter-btn:hover {
+        background-color: #4a90e2;
+        color: white;
+    }
+    
+    .filter-btn.active {
+        background-color: #4a90e2;
+        color: white;
+    }
+    
+    .teams-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); /* Reduced from 250px */
+        gap: 12px; /* Reduced from 15px */
+        margin-top: 12px;
+    }
+    
+    .team-card {
+        background-color: #112375;
+        border-radius: 6px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        border: 1px solid #3a3d4a;
+        transition: all 0.2s ease;
+    }
+    
+    .team-card.hidden {
+        display: none;
+    }
+    
+    .team-card:hover {
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .team-card-content {
+        padding: 14px; /* Reduced from 16px */
+    }
+    
+    .team-card h3 {
+        margin: 0 0 8px 0;
+        font-size: 1rem; /* Reduced from 1.1rem */
+        color: #E0E0E0; /* Light Gray/Silver */
+    }
+    
+    .team-details {
+        display: flex;
+        flex-direction: column;
+        gap: 4px; /* Reduced from 5px */
+        margin-bottom: 10px; /* Reduced from 12px */
+    }
+    
+    .team-info {
+        font-size: 0.8rem; /* Reduced from 0.85rem */
+        color: #CCCCCC; /* Light Gray */
+    }
+    
+    .team-sport {
+        font-size: 0.8rem; /* Reduced from 0.85rem */
+        font-weight: 500;
+        color: #4a90e2;
+        margin-top: 4px;
+    }
+    
+    .team-actions {
+        display: flex;
+        gap: 6px; /* Reduced from 8px */
+    }
+    
+    .btn {
+        padding: 5px 10px; /* Reduced from 6px 12px */
+        font-size: 0.8rem; /* Reduced from 0.85rem */
+        border-radius: 4px;
+        text-decoration: none;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        border: none;
+        cursor: pointer;
+        display: inline-block;
+        text-align: center;
+    }
+    
+    .btn-primary {
+        background-color: #4a90e2;
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background-color: #3a80d2;
+    }
+    
+    .btn-outline {
+        background-color: transparent;
+        border: 1px solid #4a90e2;
+        color: #E0E0E0; /* Light Gray/Silver */
+    }
+    
+    .btn-outline:hover {
+        background-color: #4a90e2;
+        color: white;
+    }
+    
+    .btn-danger {
+        background-color: #e74c3c;
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background-color: #d63c2c;
+    }
+    
+    .delete-form, .delete-all-form {
+        margin: 0;
+    }
+    
+    .no-teams {
+        grid-column: 1 / -1;
+        text-align: center;
+        padding: 30px 15px; /* Reduced from 40px 20px */
+        background-color: #2a2d3a;
+        border-radius: 6px;
+    }
+    
+    .no-teams h3 {
+        color: #CCCCCC; /* Light Gray */
+        margin-bottom: 8px;
+        font-size: 1.1rem;
+    }
+    
+    .no-teams p {
+        color: #CCCCCC; /* Light Gray */
+        margin-bottom: 16px;
+        font-size: 0.9rem;
+    }
+    
+    .teams-summary {
+        margin-top: 16px;
+        padding: 10px;
+        background-color: #2a3d5a;
+        border-radius: 6px;
+        text-align: center;
+        font-weight: 500;
+        color: #4a90e2;
+        font-size: 0.85rem;
+    }
+    
+    .admin-actions {
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid #3a3d4a;
+        text-align: center;
+    }
+    
+    @media (max-width: 768px) {
+        .teams-grid {
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); /* Reduced from 200px */
+            gap: 10px;
+        }
+        
+        .header-section h2 {
+            font-size: 1.4rem;
+        }
+        
+        .team-actions {
+            flex-direction: column;
+        }
+        
+        .btn {
+            width: 100%;
+        }
+        
+        .search-input-group {
+            flex-direction: column;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .teams-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .team-card-content {
+            padding: 12px;
+        }
+        
+        .sport-filter-buttons {
+            flex-direction: column;
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Get all filter buttons and team cards
+        const filterButtons = document.querySelectorAll('.filter-btn');
+        const teamCards = document.querySelectorAll('.team-card');
+        const totalTeamsCount = document.getElementById('total-teams-count');
+        
+        // Initialize display - show all teams by default
+        let visibleTeams = teamCards.length;
+        if (totalTeamsCount) {
+            totalTeamsCount.textContent = visibleTeams;
+        }
+        
+        // Add click event listeners to filter buttons
+        filterButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // Remove active class from all buttons
+                filterButtons.forEach(btn => btn.classList.remove('active'));
+                
+                // Add active class to clicked button
+                this.classList.add('active');
+                
+                // Get the sport to filter by
+                const sportFilter = this.getAttribute('data-sport');
+                
+                // Counter for visible teams
+                let visibleTeams = 0;
+                
+                // Show/hide team cards based on filter
+                teamCards.forEach(card => {
+                    const cardSport = card.getAttribute('data-sport');
+                    
+                    if (sportFilter === 'all' || cardSport === sportFilter) {
+                        card.classList.remove('hidden');
+                        visibleTeams++;
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                });
+                
+                // Update the total teams count
+                if (totalTeamsCount) {
+                    totalTeamsCount.textContent = visibleTeams;
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

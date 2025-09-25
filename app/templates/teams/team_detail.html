@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="team-detail-container">
+    <div class="team-header">
+        <h2>{{ team.name }}</h2>
+        <p class="team-coach">Coach: {{ team.coach or 'Not specified' }}</p>
+        {% if team.country %}
+            <p class="team-country">Country: {{ team.country }}</p>
+        {% endif %}
+        {% if selected_sport %}
+            <p class="team-sport">Sport: {{ selected_sport.name }}</p>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h3>Players</h3>
+        {% if players %}
+            <div class="players-grid">
+                {% for player in players %}
+                <div class="player-card">
+                    <h4>{{ player.name }}</h4>
+                    <p class="player-position">{{ player.position or 'Position not specified' }}</p>
+                    {% if player.number %}
+                        <p class="player-number">Jersey #{{ player.number }}</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-data">
+                <p>No players added yet.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if current_user.is_authenticated and current_user.can_manage_admins() %}
+    <div class="section">
+        <h4>Add Player</h4>
+        <form method="POST" action="{{ url_for('main.add_player', team_id=team.id) }}" class="player-form">
+            <div class="form-group">
+                <label for="name">Player Name:</label>
+                <input type="text" id="name" name="name" required>
+            </div>
+            <div class="form-group">
+                <label for="position">Position:</label>
+                <select id="position" name="position">
+                    <option value="">Select Position</option>
+                    <option value="GS">Goal Shooter</option>
+                    <option value="GA">Goal Attack</option>
+                    <option value="WA">Wing Attack</option>
+                    <option value="C">Center</option>
+                    <option value="WD">Wing Defense</option>
+                    <option value="GD">Goal Defense</option>
+                    <option value="GK">Goal Keeper</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="number">Jersey Number:</label>
+                <input type="number" id="number" name="number" min="1" max="99">
+            </div>
+            <button type="submit" class="btn btn-primary">Add Player</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div class="section">
+        <h3>Matches</h3>
+        {% if matches %}
+            <div class="matches-list">
+                {% for match in matches %}
+                <div class="match-item">
+                    <div class="match-date">
+                        {% if match.date %}
+                            {% if match.date is string %}
+                                {{ match.date }}
+                            {% else %}
+                                {{ match.date.strftime('%Y-%m-%d %H:%M') }}
+                            {% endif %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </div>
+                    <div class="match-teams">
+                        <span class="team">{{ match.home_team.name }}</span>
+                        <span class="vs">vs</span>
+                        <span class="team">{{ match.away_team.name }}</span>
+                    </div>
+                    <div class="match-location">{{ match.location or match.venue.name if match.venue else 'Location not specified' }}</div>
+                    <div class="match-status {{ match.status }}">
+                        {% if match.status == 'completed' %}
+                            {{ match.home_score }} - {{ match.away_score }}
+                        {% else %}
+                            {{ match.status|title }}
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="no-data">
+                <p>No matches scheduled for this team.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .team-detail-container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .team-header {
+        background: white;
+        padding: 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+        text-align: center;
+        border: 1px solid #eaeaea;
+    }
+    
+    .team-header h2 {
+        margin-top: 0;
+        color: #333;
+        font-size: 2.2rem;
+        margin-bottom: 10px;
+    }
+    
+    .team-coach, .team-country, .team-sport {
+        color: #666;
+        font-size: 1.1rem;
+        margin-bottom: 5px;
+    }
+    
+    .section {
+        background: white;
+        padding: 25px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+        border: 1px solid #eaeaea;
+    }
+    
+    .section h3 {
+        color: #333;
+        margin-top: 0;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+        margin-bottom: 20px;
+    }
+    
+    .section h4 {
+        color: #333;
+        margin-top: 0;
+        margin-bottom: 20px;
+    }
+    
+    .players-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+    }
+    
+    .player-card {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+        transition: all 0.2s ease;
+    }
+    
+    .player-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .player-card h4 {
+        margin-top: 0;
+        margin-bottom: 10px;
+        color: #333;
+    }
+    
+    .player-position {
+        color: #007bff;
+        font-weight: 500;
+        margin-bottom: 5px;
+    }
+    
+    .player-number {
+        color: #666;
+        font-size: 0.9rem;
+    }
+    
+    .player-form {
+        max-width: 500px;
+    }
+    
+    .form-group {
+        margin-bottom: 20px;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 500;
+        color: #333;
+    }
+    
+    .form-group input,
+    .form-group select {
+        width: 100%;
+        padding: 12px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus {
+        outline: none;
+        border-color: #007bff;
+        box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+    }
+    
+    .btn {
+        padding: 12px 24px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-primary {
+        background-color: #007bff;
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background-color: #0069d9;
+        transform: translateY(-2px);
+    }
+    
+    .matches-list {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+    
+    .match-item {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+        gap: 15px;
+    }
+    
+    .match-date {
+        flex: 1;
+        min-width: 150px;
+        font-weight: 500;
+    }
+    
+    .match-teams {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex: 2;
+        min-width: 250px;
+    }
+    
+    .team {
+        font-weight: 500;
+    }
+    
+    .vs {
+        color: #666;
+        font-size: 0.9rem;
+    }
+    
+    .match-location {
+        flex: 1;
+        min-width: 150px;
+        color: #666;
+    }
+    
+    .match-status {
+        flex: 1;
+        min-width: 100px;
+        text-align: center;
+        font-weight: 500;
+    }
+    
+    .match-status.completed {
+        color: #28a745;
+    }
+    
+    .match-status.scheduled {
+        color: #007bff;
+    }
+    
+    .no-data {
+        text-align: center;
+        padding: 40px 20px;
+        color: #666;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+    
+    @media (max-width: 768px) {
+        .team-detail-container {
+            padding: 15px;
+        }
+        
+        .team-header {
+            padding: 20px;
+        }
+        
+        .section {
+            padding: 20px;
+        }
+        
+        .match-item {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .match-teams {
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}

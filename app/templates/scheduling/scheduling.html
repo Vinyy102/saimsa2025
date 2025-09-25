@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2>Tournament Scheduling</h2>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Venue Information</h4>
+                </div>
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Venue</th>
+                                <th>Operating Hours</th>
+                                <th>Slots/Day</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for venue in venues %}
+                            <tr>
+                                <td>{{ venue.name }}</td>
+                                <td>
+                                    {% if venue.start_time %}
+                                        {% if venue.start_time is string %}
+                                            {{ venue.start_time }}
+                                        {% else %}
+                                            {{ venue.start_time.strftime('%H:%M') }}
+                                        {% endif %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                     - 
+                                    {% if venue.end_time %}
+                                        {% if venue.end_time is string %}
+                                            {{ venue.end_time }}
+                                        {% else %}
+                                            {{ venue.end_time.strftime('%H:%M') }}
+                                        {% endif %}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                                <td>{{ venue.matches_per_day }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Group Requirements</h4>
+                </div>
+                <div class="card-body">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Group</th>
+                                <th>Teams</th>
+                                <th>Matches</th>
+                                <th>Required Slots</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for group_name, requirements in group_requirements.items() %}
+                            <tr>
+                                <td>{{ group_name }}</td>
+                                <td>{{ requirements.teams }}</td>
+                                <td>{{ requirements.matches }}</td>
+                                <td>{{ requirements.matches }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Scheduling Results</h4>
+                </div>
+                <div class="card-body">
+                    {% if scheduling_result.success %}
+                    <div class="alert alert-success">
+                        <h5>✅ Scheduling Successful!</h5>
+                        <p>{{ scheduling_result.message }}</p>
+                    </div>
+                    
+                    {% if scheduling_result.assignments %}
+                    <h5>Group Assignments:</h5>
+                    {% for group_name, assignment in scheduling_result.assignments.items() %}
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <strong>{{ group_name }}</strong> assigned to <strong>{{ assignment.venue.name }}</strong>
+                        </div>
+                        <div class="card-body">
+                            <p>Slots needed: {{ assignment.slots_needed }}</p>
+                            <h6>Scheduled Matches:</h6>
+                            <ul>
+                                {% for match, scheduled_time in assignment.scheduled_matches %}
+                                <li>
+                                    {{ match.home_team.name }} vs {{ match.away_team.name }} 
+                                    at {% if scheduled_time %}{% if scheduled_time is string %}{{ scheduled_time }}{% else %}{{ scheduled_time.strftime('%Y-%m-%d %H:%M') }}{% endif %}{% else %}N/A{% endif %}
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="alert alert-info">
+                        <h5>ℹ️ No group assignments available</h5>
+                        <p>The scheduling result does not contain detailed assignments.</p>
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="alert alert-danger">
+                        <h5>❌ Scheduling Failed</h5>
+                        <p>{{ scheduling_result.message }}</p>
+                        {% if scheduling_result.error %}
+                        <p><strong>Error:</strong> {{ scheduling_result.error }}</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4>Validation Results</h4>
+                </div>
+                <div class="card-body">
+                    {% if validation_results.valid %}
+                    <div class="alert alert-success">
+                        <h5>✅ All constraints satisfied!</h5>
+                        <p>The current setup can be scheduled successfully.</p>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <h5>⚠️ Constraint Issues Detected</h5>
+                        <ul>
+                            {% for error in validation_results.errors %}
+                            <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                        <p><strong>Suggestions:</strong></p>
+                        <ul>
+                            <li>Increase venue operating hours to create more slots</li>
+                            <li>Spread matches across multiple days</li>
+                            <li>Use larger venues for groups with many matches</li>
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

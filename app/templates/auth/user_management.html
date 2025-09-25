@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="management-container">
+    <div class="management-header">
+        <h2>👥 User Management</h2>
+        <p>Manage admin users and their accounts</p>
+    </div>
+
+    <div class="management-stats">
+        <div class="stat-card">
+            <h3>{{ admins|length }}</h3>
+            <p>Total Admin Users</p>
+        </div>
+        <div class="stat-card">
+            <h3>{{ current_user.username }}</h3>
+            <p>Current User</p>
+        </div>
+    </div>
+
+    <div class="management-actions">
+        {% if current_user.can_manage_admins() %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-success">
+                ➕ Add New Admin
+            </a>
+        {% endif %}
+        <a href="{{ url_for('auth.change_password') }}" class="btn btn-secondary">
+            🔑 Change Password
+        </a>
+        <a href="{{ url_for('auth.profile') }}" class="btn btn-info">
+            👤 My Profile
+        </a>
+    </div>
+
+    <div class="users-table-container">
+        <table class="users-table">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Created</th>
+                    <th>Created By</th>
+                    {% if current_user.can_manage_admins() %}
+                        <th>Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for admin in admins %}
+                <tr {% if admin.id == current_user.id %}class="current-user"{% endif %}>
+                    <td>{{ admin.id }}</td>
+                    <td>
+                        {{ admin.username }}
+                        {% if admin.id == current_user.id %}
+                            <span class="current-badge">You</span>
+                        {% endif %}
+                        {% if admin.is_main_admin %}
+                            <span class="main-admin-badge">Main Admin</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ admin.email }}</td>
+                    <td>
+                        <span class="role-badge {% if admin.is_main_admin %}role-main{% else %}role-regular{% endif %}">
+                            {{ admin.role_name }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if admin.created_at %}
+                            {% if admin.created_at is string %}
+                                {{ admin.created_at }}
+                            {% else %}
+                                {{ admin.created_at.strftime('%Y-%m-%d %H:%M') }}
+                            {% endif %}
+                        {% else %}
+                            N/A
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if admin.created_by %}
+                            {{ admin.created_by.username }}
+                        {% else %}
+                            <span class="text-muted">System</span>
+                        {% endif %}
+                    </td>
+                    {% if current_user.can_manage_admins() %}
+                        <td>
+                            {% if admin.id != current_user.id %}
+                                <form method="POST" action="{{ url_for('auth.delete_user', user_id=admin.id) }}" 
+                                      style="display: inline;" 
+                                      onsubmit="return confirm('Are you sure you want to delete admin {{ admin.username }}? This action cannot be undone.')">
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        🗑️ Delete
+                                    </button>
+                                </form>
+                            {% else %}
+                                <span class="text-muted">
+                                    Cannot delete self
+                                </span>
+                            {% endif %}
+                        </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if not admins %}
+    <div class="empty-state">
+        <h3>No Admin Users Found</h3>
+        <p>There are no admin users in the system.</p>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+            Create First Admin
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.management-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 2rem;
+}
+
+.management-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.management-header h2 {
+    color: #333;
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.management-header p {
+    color: #666;
+    font-size: 1.2rem;
+    margin: 0;
+}
+
+.management-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 2rem;
+    margin-bottom: 3rem;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 2rem;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+}
+
+.stat-card h3 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin: 0 0 0.5rem 0;
+}
+
+.stat-card p {
+    font-size: 1rem;
+    margin: 0;
+    opacity: 0.9;
+}
+
+.management-actions {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+}
+
+.btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: inline-block;
+    text-align: center;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(40, 167, 69, 0.4);
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(108, 117, 125, 0.4);
+}
+
+.btn-info {
+    background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(23, 162, 184, 0.4);
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+    color: white;
+    box-shadow: 0 4px 15px rgba(220, 53, 69, 0.4);
+}
+
+.btn-sm {
+    padding: 8px 16px;
+    font-size: 0.875rem;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.users-table-container {
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    overflow: hidden;
+}
+
+.users-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.users-table thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.users-table th,
+.users-table td {
+    padding: 1rem;
+    text-align: left;
+    border-bottom: 1px solid #e1e5e9;
+}
+
+.users-table th {
+    font-weight: 600;
+    font-size: 1rem;
+}
+
+.users-table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+.current-user {
+    background: #e3f2fd !important;
+}
+
+.current-badge {
+    background: #2196f3;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: 0.5rem;
+}
+
+.main-admin-badge {
+    background: #ff9800;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin-left: 0.5rem;
+}
+
+.role-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.role-main {
+    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+    color: white;
+    box-shadow: 0 2px 8px rgba(255, 107, 107, 0.3);
+}
+
+.role-regular {
+    background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+    color: white;
+    box-shadow: 0 2px 8px rgba(116, 185, 255, 0.3);
+}
+
+.text-muted {
+    color: #6c757d;
+    font-style: italic;
+}
+
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+}
+
+.empty-state h3 {
+    color: #333;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.empty-state p {
+    color: #666;
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 768px) {
+    .management-container {
+        padding: 1rem;
+    }
+    
+    .management-header h2 {
+        font-size: 2rem;
+    }
+    
+    .management-actions {
+        flex-direction: column;
+    }
+    
+    .users-table-container {
+        overflow-x: auto;
+    }
+    
+    .users-table {
+        min-width: 600px;
+    }
+}
+</style>
+{% endblock %}

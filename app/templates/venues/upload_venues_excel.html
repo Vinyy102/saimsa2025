@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2>Upload Venues from Excel</h2>
+    
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Instructions</h5>
+            <p class="card-text">
+                Upload an Excel file containing venue information to add multiple venues at once.
+            </p>
+            <p class="card-text">
+                <strong>Excel Format Requirements:</strong>
+            </p>
+            <ul>
+                <li>The file must be in .xlsx or .xls format</li>
+                <li>Sheet must contain the following columns:</li>
+                <ul>
+                    <li><strong>Name</strong> - Venue name (e.g., "Netball Arena")</li>
+                    <li><strong>Sport</strong> - Sport code (e.g., netball, soccer, darts)</li>
+                    <li><strong>Location</strong> - Full address or description of where the venue is located</li>
+                    <li><strong>Capacity</strong> - Maximum number of spectators (optional)</li>
+                </ul>
+            </ul>
+            
+            <div class="alert alert-info">
+                <h6>Available Sports:</h6>
+                <ul>
+                    {% for sport in sports %}
+                    <li><strong>{{ sport.code }}</strong> - {{ sport.name }}</li>
+                    {% endfor %}
+                </ul>
+                <p class="mb-0 mt-2"><a href="{{ url_for('static', filename='EXCEL_UPLOAD_INSTRUCTIONS.md') }}" target="_blank">View Detailed Instructions</a></p>
+                <p class="mb-0 mt-2"><a href="{{ url_for('static', filename='sample_venues_upload.xlsx') }}" class="btn btn-sm btn-outline-primary">Download Sample Excel Template</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('main.process_venues_excel') }}" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="excel_file" class="form-label">Select Excel File</label>
+                    <input type="file" class="form-control" id="excel_file" name="excel_file" accept=".xlsx,.xls" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Upload and Process</button>
+                <a href="{{ url_for('main.venues') }}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">Sample Excel Format</h5>
+            <p class="card-text">Here's an example of how your Excel file should be structured:</p>
+            
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Sport</th>
+                        <th>Location</th>
+                        <th>Capacity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Netball Arena</td>
+                        <td>netball</td>
+                        <td>Main Sports Complex, Field A</td>
+                        <td>2000</td>
+                    </tr>
+                    <tr>
+                        <td>Soccer Stadium</td>
+                        <td>soccer</td>
+                        <td>Central Park, Pitch 1</td>
+                        <td>5000</td>
+                    </tr>
+                    <tr>
+                        <td>Darts Hall</td>
+                        <td>darts</td>
+                        <td>Community Center, Room 3</td>
+                        <td>100</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

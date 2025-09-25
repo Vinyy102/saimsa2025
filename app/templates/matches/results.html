@@ -1,0 +1,562 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="matches-container">
+    <div class="header-section">
+        <h2>Match Results</h2>
+        <p class="subtitle">Completed matches are displayed here with most recent first.</p>
+    </div>
+
+    <div class="match-actions">
+        <!-- Make groups and standings links accessible to everyone -->
+        <a href="{{ url_for('main.standings') }}" class="btn btn-info">View Standings</a>
+        {% if tournaments and tournaments|length > 0 %}
+            {% if tournaments|length == 1 %}
+                <!-- If only one tournament, link directly to its bracket -->
+                <a href="{{ url_for('main.knockout_bracket_display', tournament_id=tournaments[0].id) }}" class="btn btn-info">View Knockout Bracket</a>
+            {% else %}
+                <!-- If multiple tournaments, show dropdown for selection -->
+                <div class="dropdown" style="display: inline-block;">
+                    <button class="btn btn-info dropdown-toggle" type="button" id="knockoutBracketDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        View Knockout Bracket
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="knockoutBracketDropdown">
+                        {% for tournament in tournaments %}
+                        <li><a class="dropdown-item" href="{{ url_for('main.knockout_bracket_display', tournament_id=tournament.id) }}">{{ tournament.name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        {% elif knockout_matches_exist %}
+            <!-- Fallback for backward compatibility -->
+            <a href="{{ url_for('main.knockout_bracket_display') }}" class="btn btn-info">View Knockout Bracket</a>
+        {% endif %}
+        
+        <!-- Always show link back to upcoming matches -->
+        <a href="{{ url_for('main.matches') }}" class="btn btn-primary">View Upcoming Matches</a>
+        
+        <!-- Button for assigning venue-specific match numbers - only for main admins -->
+        {% if current_user.is_authenticated and current_user.can_manage_admins() %}
+        <form method="POST" action="{{ url_for('main.assign_venue_specific_match_numbers') }}" style="display: inline-block;">
+            <button type="submit" class="btn btn-warning" onclick="return confirm('Assign venue-specific match numbers to all matches with venues?')">
+                Assign Venue-Specific Match Numbers
+            </button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="matches-container" id="matchesContainer">
+        {% if matches %}
+            <!-- Group-based matches -->
+            {% set group_names = [] %}
+            {% for match in matches %}
+                {% if match.group_name and match.group_name not in group_names %}
+                    {% if group_names.append(match.group_name) %}{% endif %}
+                {% endif %}
+            {% endfor %}
+            
+            {% if group_names %}
+                <h3>Group Stage Results</h3>
+                <div class="matches-grid">
+                    {% for group_name in group_names %}
+                        {% for match in matches %}
+                            {% if match.group_name == group_name %}
+                            <div class="match-card" data-home-team="{{ match.home_team.name|lower }}" data-away-team="{{ match.away_team.name|lower }}" data-group="{{ group_name|lower }}">
+                                <div class="match-card-content">
+                                    <div class="match-header">
+                                        <span class="match-group">{{ group_name }}</span>
+                                        <span class="match-id">Match {{ match.venue_specific_match_number or match.match_id }}</span>
+                                        <!-- Removed date/time display per user request -->
+                                    </div>
+                                    <div class="match-teams">
+                                        <div class="team home-team">
+                                            <span class="team-name">{{ match.home_team.name }}</span>
+                                        </div>
+                                        <div class="match-score">
+                                            {% if match.status == 'completed' %}
+                                                <span class="score-display">{{ match.home_score }} - {{ match.away_score }}</span>
+                                            {% else %}
+                                                <span class="no-score">-</span>
+                                            {% endif %}
+                                        </div>
+                                        <div class="team away-team">
+                                            <span class="team-name">{{ match.away_team.name }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="match-details">
+                                        <span class="match-location">{{ match.location }}</span>
+                                        <span class="match-status">
+                                            <span class="status-badge status-{{ match.status }}">{{ match.status|title }}</span>
+                                        </span>
+                                    </div>
+                                    <div class="match-actions">
+                                        <a href="{{ url_for('main.match_detail', match_id=match.id) }}" class="btn btn-view btn-sm">View Details</a>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <!-- Knockout matches -->
+            {% set pre_knockout_matches = [] %}
+            {% set knockout_stage_matches = [] %}
+            {% for match in matches %}
+                {% if not match.group_name and match.stage == 'knockout' and match.round_number == 0 %}
+                    {% if pre_knockout_matches.append(match) %}{% endif %}
+                {% elif not match.group_name and (match.stage == 'knockout' and match.round_number > 0 or match.stage == 'main_bracket') %}
+                    {% if knockout_stage_matches.append(match) %}{% endif %}
+                {% endif %}
+            {% endfor %}
+            
+            {% if pre_knockout_matches %}
+            <div class="pre-knockout-section">
+                <h3>Pre-Knockout Results</h3>
+                <div class="matches-grid">
+                    {% for match in pre_knockout_matches %}
+                    <div class="match-card" data-home-team="{{ match.home_team.name|lower }}" data-away-team="{{ match.away_team.name|lower }}">
+                        <div class="match-card-content">
+                            <div class="match-header">
+                                <span class="match-stage">Pre Knockout</span>
+                                <span class="match-id">Match {{ match.venue_specific_match_number or match.match_id }}</span>
+                                <!-- Removed date/time display per user request -->
+                            </div>
+                            <div class="match-teams">
+                                <div class="team home-team">
+                                    <span class="team-name">{{ match.home_team.name }}</span>
+                                </div>
+                                <div class="match-score">
+                                    {% if match.status == 'completed' %}
+                                        <span class="score-display">{{ match.home_score }} - {{ match.away_score }}</span>
+                                    {% else %}
+                                        <span class="no-score">-</span>
+                                    {% endif %}
+                                </div>
+                                <div class="team away-team">
+                                    <span class="team-name">{{ match.away_team.name }}</span>
+                                </div>
+                            </div>
+                            <div class="match-details">
+                                <span class="match-location">{{ match.location }}</span>
+                                <span class="match-status">
+                                    <span class="status-badge status-{{ match.status }}">{{ match.status|title }}</span>
+                                </span>
+                            </div>
+                            <div class="match-actions">
+                                <a href="{{ url_for('main.match_detail', match_id=match.id) }}" class="btn btn-view btn-sm">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            {% if knockout_stage_matches %}
+            <div class="knockout-stage-section">
+                <h3>Knockout Stage Results</h3>
+                <div class="matches-grid">
+                    {% for match in knockout_stage_matches %}
+                    <div class="match-card" data-home-team="{{ match.home_team.name|lower }}" data-away-team="{{ match.away_team.name|lower }}">
+                        <div class="match-card-content">
+                            <div class="match-header">
+                                <span class="match-stage">
+                                    {% if match.stage == 'main_bracket' %}
+                                        Main Bracket
+                                    {% else %}
+                                        Knockout Stage
+                                    {% endif %}
+                                </span>
+                                <span class="match-id">Match {{ match.venue_specific_match_number or match.match_id }}</span>
+                                <!-- Removed date/time display per user request -->
+                            </div>
+                            <div class="match-teams">
+                                <div class="team home-team">
+                                    <span class="team-name">{{ match.home_team.name }}</span>
+                                </div>
+                                <div class="match-score">
+                                    {% if match.status == 'completed' %}
+                                        <span class="score-display">{{ match.home_score }} - {{ match.away_score }}</span>
+                                    {% else %}
+                                        <span class="no-score">-</span>
+                                    {% endif %}
+                                </div>
+                                <div class="team away-team">
+                                    <span class="team-name">{{ match.away_team.name }}</span>
+                                </div>
+                            </div>
+                            <div class="match-details">
+                                <span class="match-location">{{ match.location }}</span>
+                                <span class="match-status">
+                                    <span class="status-badge status-{{ match.status }}">{{ match.status|title }}</span>
+                                </span>
+                            </div>
+                            <div class="match-actions">
+                                <a href="{{ url_for('main.match_detail', match_id=match.id) }}" class="btn btn-view btn-sm">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Other non-group matches (if any) -->
+            {% set other_matches = [] %}
+            {% for match in matches %}
+                {% if not match.group_name and match.stage != 'knockout' and match.stage != 'main_bracket' %}
+                    {% if other_matches.append(match) %}{% endif %}
+                {% endif %}
+            {% endfor %}
+            
+            {% if other_matches %}
+            <div class="non-group-section">
+                <h3>Other Match Results</h3>
+                <div class="matches-grid">
+                    {% for match in other_matches %}
+                    <div class="match-card" data-home-team="{{ match.home_team.name|lower }}" data-away-team="{{ match.away_team.name|lower }}">
+                        <div class="match-card-content">
+                            <div class="match-header">
+                                <span class="match-stage">{{ match.stage|title if match.stage else '-' }}</span>
+                                <span class="match-id">Match {{ match.venue_specific_match_number or match.match_id }}</span>
+                                <!-- Removed date/time display per user request -->
+                            </div>
+                            <div class="match-teams">
+                                <div class="team home-team">
+                                    <span class="team-name">{{ match.home_team.name }}</span>
+                                </div>
+                                <div class="match-score">
+                                    {% if match.status == 'completed' %}
+                                        <span class="score-display">{{ match.home_score }} - {{ match.away_score }}</span>
+                                    {% else %}
+                                        <span class="no-score">-</span>
+                                    {% endif %}
+                                </div>
+                                <div class="team away-team">
+                                    <span class="team-name">{{ match.away_team.name }}</span>
+                                </div>
+                            </div>
+                            <div class="match-details">
+                                <span class="match-location">{{ match.location }}</span>
+                                <span class="match-status">
+                                    <span class="status-badge status-{{ match.status }}">{{ match.status|title }}</span>
+                                </span>
+                            </div>
+                            <div class="match-actions">
+                                <a href="{{ url_for('main.match_detail', match_id=match.id) }}" class="btn btn-view btn-sm">View Details</a>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        {% else %}
+            <div class="no-matches">
+                <p>No match results available yet.</p>
+                <p><a href="{{ url_for('main.matches') }}" class="btn btn-primary">View Upcoming Matches</a></p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .matches-container {
+        padding: 12px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .header-section {
+        margin-bottom: 16px;
+    }
+    
+    .header-section h2 {
+        font-size: 1.6rem;
+        margin-bottom: 6px;
+        color: #E0E0E0; /* Light Gray/Silver */
+    }
+    
+    .subtitle {
+        font-size: 0.9rem;
+        color: #CCCCCC; /* Light Gray */
+        margin-bottom: 12px;
+    }
+    
+    .match-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    
+    /* Card-based layout styles */
+    .matches-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); /* Reduced from 250px */
+        gap: 12px; /* Reduced from 15px */
+        margin-top: 12px;
+    }
+    
+    .match-card {
+        background-color: #112375;
+        border-radius: 6px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        border: 1px solid #3a3d4a;
+        transition: all 0.2s ease;
+    }
+    
+    .match-card:hover {
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .match-card-content {
+        padding: 14px; /* Reduced from 16px */
+    }
+    
+    .match-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font-size: 0.8rem;
+        color: #CCCCCC;
+    }
+    
+    .match-group, .match-stage {
+        font-weight: 500;
+        color: #4a90e2;
+    }
+
+    .match-id {
+        font-weight: 500;
+        color: #FFD700; /* Gold color for match ID */
+    }
+
+    .match-date {
+        color: #CCCCCC;
+    }
+    
+    .match-teams {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    
+    .team {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+    }
+    
+    .home-team {
+        border-bottom: 1px solid #3a3d4a;
+        padding-bottom: 8px;
+    }
+    
+    .team-name {
+        font-size: 0.9rem;
+        color: #E0E0E0;
+        text-align: center;
+    }
+    
+    .match-score {
+        font-size: 1.1rem;
+        font-weight: bold;
+        color: #4a90e2;
+        margin: 5px 0;
+    }
+    
+    .score-display {
+        color: #28a745;
+    }
+    
+    .no-score {
+        color: #6c757d;
+        font-style: italic;
+    }
+    
+    .match-details {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font-size: 0.8rem;
+    }
+    
+    .match-location {
+        color: #CCCCCC;
+    }
+    
+    .status-badge {
+        padding: 3px 6px;
+        border-radius: 12px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .status-scheduled {
+        background: #e3f2fd;
+        color: #1565c0;
+    }
+    
+    .status-in_progress {
+        background: #fff3e0;
+        color: #ef6c00;
+    }
+    
+    .status-completed {
+        background: #e8f5e8;
+        color: #2e7d32;
+    }
+    
+    .status-postponed {
+        background: #f3e5f5;
+        color: #7b1fa2;
+    }
+    
+    .status-cancelled {
+        background: #ffebee;
+        color: #c62828;
+    }
+    
+    .match-actions {
+        text-align: center;
+    }
+    
+    .btn {
+        padding: 5px 10px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        font-size: 0.8rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+    
+    .btn-primary {
+        background: #4a90e2;
+        color: white;
+    }
+    
+    .btn-primary:hover {
+        background: #3a80d2;
+    }
+    
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .btn-secondary:hover {
+        background: #545b62;
+    }
+    
+    .btn-danger {
+        background: #e74c3c;
+        color: white;
+    }
+    
+    .btn-danger:hover {
+        background: #d63c2c;
+    }
+    
+    .btn-info {
+        background: #17a2b8;
+        color: white;
+    }
+    
+    .btn-info:hover {
+        background: #117a8b;
+    }
+    
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+    
+    .btn-success:hover {
+        background: #218838;
+    }
+    
+    .btn-view {
+        background: #28a745;
+        color: white;
+        width: 100%;
+    }
+    
+    .btn-view:hover {
+        background: #218838;
+        color: white;
+    }
+    
+    .btn-edit {
+        background: #ffc107;
+        color: #212529;
+        width: 100%;
+        margin-top: 5px;
+    }
+    
+    .btn-edit:hover {
+        background: #e0a800;
+        color: #212529;
+    }
+    
+    .btn-sm {
+        padding: 4px 8px;
+        font-size: 0.75rem;
+    }
+    
+    .no-matches {
+        text-align: center;
+        padding: 30px 15px;
+        background-color: #2a2d3a;
+        border-radius: 6px;
+        color: #CCCCCC;
+        grid-column: 1 / -1;
+    }
+    
+    .pre-knockout-section, .knockout-stage-section, .non-group-section {
+        margin-top: 2rem;
+    }
+    
+    .pre-knockout-section h3, .knockout-stage-section h3, .non-group-section h3 {
+        color: #E0E0E0;
+        margin-bottom: 12px;
+    }
+    
+    @media (max-width: 768px) {
+        .matches-grid {
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 10px;
+        }
+        
+        .match-card-content {
+            padding: 12px;
+        }
+        
+        .match-actions {
+            flex-direction: column;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .matches-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script>
+// Add any JavaScript specific to results page if needed
+</script>
+
+{% endblock %}

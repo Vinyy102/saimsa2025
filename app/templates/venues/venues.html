@@ -1,0 +1,485 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <div class="header-section">
+        <h2>Venue Management</h2>
+        <p class="subtitle">Manage venues for different sports</p>
+    </div>
+    
+    <div class="action-buttons mb-3">
+        <a href="{{ url_for('main.create_venue') }}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Add New Venue
+        </a>
+        <a href="{{ url_for('main.upload_venues_excel') }}" class="btn btn-outline-primary">
+            <i class="fas fa-file-excel"></i> Upload from Excel
+        </a>
+    </div>
+    
+    {% if venues_ann %}
+        {% set sports_list = [] %}
+        {% for item in venues_ann %}
+            {% for sport_name in item.sport_names %}
+                {% if sport_name not in sports_list %}
+                    {% if sports_list.append(sport_name) %}{% endif %}
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+        
+        {% if sports_list|length > 1 %}
+        <div class="sport-filter-container">
+            <h3>Filter by Sport:</h3>
+            <div class="sport-filter-buttons">
+                <button class="btn btn-outline filter-btn active" data-sport="all">All Sports</button>
+                {% for sport_name in sports_list|sort %}
+                <button class="btn btn-outline filter-btn" data-sport="{{ sport_name }}">{{ sport_name }}</button>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <div class="venues-grid">
+            {% for item in venues_ann %}
+            {% set venue = item.venue %}
+            <div class="venue-card {% if not venue.is_active %}inactive{% endif %}" 
+                 data-sports="{{ item.sport_names|join(',') }}">
+                <div class="venue-header">
+                    <h3>{{ venue.name }}</h3>
+                    <div class="badge-container">
+                        {% if not venue.is_active %}
+                            <span class="badge badge-inactive">Inactive</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="venue-details">
+                    <p><strong>Location:</strong> {{ venue.location }}</p>
+                    <p><strong>Capacity:</strong> {{ venue.capacity or 'N/A' }}</p>
+                    <p><strong>Matches:</strong> {{ venue.matches|length }} scheduled</p>
+                    
+                    <!-- Sports list section -->
+                    <div class="sports-section">
+                        <strong>Sports:</strong>
+                        <div class="sports-badges">
+                            {% for sport_name in item.sport_names %}
+                            <span class="badge badge-sport">{{ sport_name }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="venue-actions">
+                    <a href="{{ url_for('main.download_venue_matches', venue_id=venue.id) }}" class="btn btn-sm btn-outline-success">
+                        <i class="fas fa-download"></i> Download Matches
+                    </a>
+                    <a href="{{ url_for('main.edit_venue', venue_id=venue.id) }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-edit"></i> Edit
+                    </a>
+                    {% if not venue.matches %}
+                    <form method="POST" action="{{ url_for('main.delete_venue', venue_id=venue.id) }}" 
+                          onsubmit="return confirm('Are you sure you want to delete this venue? This cannot be undone.')"
+                          style="display: inline;">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </form>
+                    {% else %}
+                    <button class="btn btn-sm btn-outline-secondary" disabled title="Cannot delete venue with scheduled matches">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="venues-summary">
+            <p>Total venues: <span id="total-venues-count">{{ venues_ann|length }}</span></p>
+        </div>
+    {% else %}
+        <div class="no-venues">
+            <p>No venues have been added yet.</p>
+            <a href="{{ url_for('main.create_venue') }}" class="btn btn-primary">Add Your First Venue</a>
+            <a href="{{ url_for('main.upload_venues_excel') }}" class="btn btn-outline-primary">Upload from Excel</a>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.container {
+    padding: 15px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.header-section {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.header-section h2 {
+    font-size: 1.8rem;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    font-size: 1rem;
+    color: #666;
+    margin-bottom: 15px;
+}
+
+.sport-filter-container {
+    margin-bottom: 20px;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border-radius: 6px;
+}
+
+.sport-filter-container h3 {
+    margin-top: 0;
+    margin-bottom: 12px;
+    color: #333;
+    font-size: 1.1rem;
+}
+
+.sport-filter-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.filter-btn {
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    border: 1px solid #007bff;
+    background-color: transparent;
+    color: #007bff;
+    cursor: pointer;
+}
+
+.filter-btn:hover {
+    background-color: #007bff;
+    color: white;
+}
+
+.filter-btn.active {
+    background-color: #007bff;
+    color: white;
+}
+
+.venues-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.venue-card {
+    background: white;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    padding: 1rem;
+    border-left: 3px solid #3498db;
+    transition: transform 0.2s ease;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+}
+
+.venue-card.hidden {
+    display: none;
+}
+
+.venue-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+}
+
+.venue-card.inactive {
+    opacity: 0.7;
+    border-left-color: #95a5a6;
+}
+
+.venue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #eee;
+    gap: 0.5rem;
+}
+
+.venue-header h3 {
+    margin: 0;
+    color: #2c3e50;
+    font-size: 1.1rem;
+    line-height: 1.3;
+    flex: 1;
+}
+
+.badge-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    align-items: flex-end;
+}
+
+.badge-inactive,
+.badge-sport {
+    padding: 0.2rem 0.4rem;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.badge-inactive {
+    background-color: #95a5a6;
+    color: white;
+}
+
+.badge-sport {
+    background-color: #3498db;
+    color: white;
+    margin: 0 0.2rem 0.2rem 0;
+    display: inline-block;
+}
+
+.venue-details {
+    flex: 1;
+    margin-bottom: 1rem;
+}
+
+.venue-details p {
+    margin: 0.3rem 0;
+    font-size: 0.85rem;
+}
+
+.sports-section {
+    margin-top: 0.8rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed #eee;
+}
+
+.sports-badges {
+    margin-top: 0.3rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.venue-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.btn {
+    display: inline-block;
+    font-weight: 400;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: middle;
+    user-select: none;
+    border: 1px solid transparent;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    border-radius: 0.25rem;
+    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+    text-decoration: none;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: white;
+}
+
+.btn-primary:hover {
+    background-color: #0056b3;
+    transform: translateY(-1px);
+}
+
+.btn-outline {
+    background-color: transparent;
+    border: 1px solid #007bff;
+    color: #007bff;
+}
+
+.btn-outline:hover {
+    background-color: #007bff;
+    color: white;
+}
+
+.btn-outline-primary {
+    background-color: transparent;
+    border: 1px solid #007bff;
+    color: #007bff;
+}
+
+.btn-outline-primary:hover {
+    background-color: #007bff;
+    color: white;
+}
+
+.btn-outline-danger {
+    background-color: transparent;
+    border: 1px solid #dc3545;
+    color: #dc3545;
+}
+
+.btn-outline-danger:hover {
+    background-color: #dc3545;
+    color: white;
+}
+
+.btn-outline-secondary {
+    background-color: transparent;
+    border: 1px solid #6c757d;
+    color: #6c757d;
+}
+
+.btn-outline-secondary:hover {
+    background-color: #6c757d;
+    color: white;
+}
+
+.btn-outline-success {
+    background-color: transparent;
+    border: 1px solid #28a745;
+    color: #28a745;
+}
+
+.btn-outline-success:hover {
+    background-color: #28a745;
+    color: white;
+}
+
+.btn-sm {
+    padding: 4px 8px;
+    font-size: 0.8rem;
+}
+
+@media (max-width: 768px) {
+    .container {
+        padding: 10px;
+    }
+    
+    .venues-grid {
+        grid-template-columns: 1fr;
+        gap: 0.8rem;
+    }
+    
+    .venue-card {
+        padding: 0.8rem;
+        min-height: 200px;
+    }
+    
+    .sport-filter-buttons {
+        flex-direction: column;
+        gap: 6px;
+    }
+    
+    .header-section h2 {
+        font-size: 1.5rem;
+    }
+    
+    .header-section .subtitle {
+        font-size: 0.9rem;
+    }
+    
+    .venue-header {
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+    
+    .badge-container {
+        flex-direction: row;
+        align-items: center;
+        width: 100%;
+        justify-content: flex-start;
+    }
+    
+    .sports-badges {
+        gap: 0.2rem;
+    }
+    
+    .badge-sport {
+        font-size: 0.65rem;
+        padding: 0.15rem 0.3rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .venue-card {
+        min-height: auto;
+    }
+    
+    .venue-details p {
+        font-size: 0.8rem;
+    }
+    
+    .btn-sm {
+        padding: 3px 6px;
+        font-size: 0.75rem;
+    }
+    
+    .sports-badges {
+        gap: 0.1rem;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get all filter buttons and venue cards
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const venueCards = document.querySelectorAll('.venue-card');
+    const totalVenuesCount = document.getElementById('total-venues-count');
+    
+    // Add click event listeners to filter buttons
+    filterButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Remove active class from all buttons
+            filterButtons.forEach(btn => btn.classList.remove('active'));
+            
+            // Add active class to clicked button
+            this.classList.add('active');
+            
+            // Get the sport to filter by
+            const sportFilter = this.getAttribute('data-sport');
+            
+            // Counter for visible venues
+            let visibleVenues = 0;
+            
+            // Show/hide venue cards based on filter
+            venueCards.forEach(card => {
+                if (sportFilter === 'all') {
+                    card.classList.remove('hidden');
+                    visibleVenues++;
+                } else {
+                    // Get the sports for this card
+                    const cardSports = card.getAttribute('data-sports').split(',');
+                    
+                    // Check if the filtered sport is in this card's sports
+                    if (cardSports.includes(sportFilter)) {
+                        card.classList.remove('hidden');
+                        visibleVenues++;
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                }
+            });
+            
+            // Update the total venues count
+            totalVenuesCount.textContent = visibleVenues;
+        });
+    });
+});
+</script>
+{% endblock %}

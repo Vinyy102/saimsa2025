@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2>Upload Teams from Excel or Text File</h2>
+    
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Instructions</h5>
+            <p class="card-text">
+                Upload an Excel or text file containing team information to add multiple teams across different sports at once.
+            </p>
+            <p class="card-text">
+                <strong>File Format Requirements:</strong>
+            </p>
+            <ul>
+                <li>The file must be in .xlsx, .xls, or .txt format</li>
+                <li>For Excel files, the sheet must contain the following columns:</li>
+                <li>For text files, the file must contain the following columns (tab-delimited or comma-separated):</li>
+                <ul>
+                    <li><strong>Municipality</strong> - Municipality name (required, will be used as team name)</li>
+                    <li><strong>Country</strong> - Country name (optional)</li>
+                    <li><strong>Sport</strong> - Sport name (e.g., SOCCER, NETBALL, DARTS) (required)</li>
+                </ul>
+            </ul>
+            
+            <div class="alert alert-info">
+                <h6>Available Sports:</h6>
+                <ul>
+                    {% for sport in sports %}
+                    <li><strong>{{ sport.name }}</strong></li>
+                    {% endfor %}
+                </ul>
+                <p class="mb-0"><a href="{{ url_for('static', filename='sample_teams_upload.xlsx') }}" class="btn btn-sm btn-outline-primary">Download Sample Excel Template</a></p>
+                <p class="mb-0 mt-2"><a href="{{ url_for('static', filename='EXCEL_UPLOAD_INSTRUCTIONS.md') }}" target="_blank">View Detailed Instructions</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('main.process_teams_excel') }}" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label for="excel_file" class="form-label">Select File</label>
+                    <input type="file" class="form-control" id="excel_file" name="excel_file" accept=".xlsx,.xls,.txt" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Upload and Process</button>
+                <a href="{{ url_for('main.teams') }}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="card-title">Sample Format</h5>
+            <p class="card-text">Here's an example of how your file should be structured:</p>
+            
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Municipality</th>
+                        <th>Country</th>
+                        <th>Sport</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Johannesburg</td>
+                        <td>South Africa</td>
+                        <td>NETBALL</td>
+                    </tr>
+                    <tr>
+                        <td>Cape Town</td>
+                        <td>South Africa</td>
+                        <td>SOCCER</td>
+                    </tr>
+                    <tr>
+                        <td>Bulawayo</td>
+                        <td>Zimbabwe</td>
+                        <td>DARTS</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

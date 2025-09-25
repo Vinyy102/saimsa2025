@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2>Add New Venue</h2>
+    
+    <form method="POST" class="venue-form" id="venueForm">
+        <div class="form-group">
+            <label for="name">Venue Name *</label>
+            <input type="text" id="name" name="name" class="form-control" required>
+            <small class="form-text text-muted">A unique name for the venue (e.g., "Netball Arena")</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="sport_ids">Sports *</label>
+            <select id="sport_ids" name="sport_ids" class="form-control multi-select" multiple required size="5">
+                {% for sport in sports %}
+                <option value="{{ sport.id }}">{{ sport.name }}</option>
+                {% endfor %}
+            </select>
+            <small class="form-text text-muted">Select one or more sports this venue is designated for (Ctrl+Click or Cmd+Click to select multiple)</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="location">Location *</label>
+            <input type="text" id="location" name="location" class="form-control" required>
+            <small class="form-text text-muted">Full address or description of where the venue is located</small>
+        </div>
+        
+        <div class="form-group">
+            <label for="capacity">Capacity</label>
+            <input type="number" id="capacity" name="capacity" class="form-control" min="0">
+            <small class="form-text text-muted">Maximum number of spectators (optional)</small>
+        </div>
+        
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="fas fa-save"></i> Create Venue
+            </button>
+            <a href="{{ url_for('main.venues') }}" class="btn btn-secondary">
+                <i class="fas fa-times"></i> Cancel
+            </a>
+        </div>
+    </form>
+</div>
+
+<style>
+.venue-form {
+    background: white;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+}
+
+.form-text {
+    display: block;
+    margin-top: 0.25rem;
+    color: #6c757d;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid #eee;
+}
+
+@media (max-width: 768px) {
+    .venue-form {
+        padding: 1rem;
+    }
+}
+</style>
+{% endblock %}
